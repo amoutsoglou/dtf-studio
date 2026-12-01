@@ -917,7 +917,8 @@ class App(tk.Tk):
         messagebox.showinfo("Εγχειρίδιο", "Δεν βρέθηκε το αρχείο Εγχειρίδιο_DTF_Studio.html.")
 
     def open_readme(self):
-        self._open(os.path.join(BASE_DIR, "README.md"))
+        el = os.path.join(BASE_DIR, "README.el.md")      # οι οδηγίες στα ελληνικά (README.md = αγγλικά)
+        self._open(el if os.path.exists(el) else os.path.join(BASE_DIR, "README.md"))
 
     def show_print_order(self):
         if self.cur_machine == "dtf":

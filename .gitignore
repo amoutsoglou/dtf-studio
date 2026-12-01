@@ -6,10 +6,10 @@ dist/
 __pycache__/
 *.pyc
 
-# αντίγραφα ασφαλείας
+# backups
 _backup*/
 
-# αρχεία πελατών (λογότυπα/εικόνες τρίτων) και αποτελέσματα
+# customer files (third-party logos/images) and outputs
 *.jpg
 *.jpeg
 *_dtf/
@@ -18,6 +18,6 @@ _backup*/
 *_flexi.eps
 gang_sheet_*.pdf
 
-# το εγχειρίδιο έχει στιγμιότυπα με λογότυπα πελατών: όχι σε δημόσιο repo
+# the manual contains screenshots with customer logos: not for a public repo
 Εγχειρίδιο_DTF_Studio.html
 Εγχειρίδιο_DTF_Studio.pdf

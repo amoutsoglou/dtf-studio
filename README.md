@@ -1,344 +1,283 @@
 # DTF Studio
 
-**English summary** · [Ελληνικά παρακάτω](#dtf--uv-dtf-halftone-script)
+[Ελληνικά](README.el.md)
 
 Prepress tool for a small print shop with two machines, both driven by **SAi Flexi**:
 
 - **DTF garment printer** (60 cm roll): halftone for soft fades, white underbase with choke,
   colour spread, white strength by garment colour, gang sheets with shape-based nesting.
-- **UV flatbed** (white + CMYK + varnish): UV DTF stickers with white border and CutContour cut line,
-  varnish relief / embossing in passes, double-sided prints for glass/acrylic, height calibration chart.
+- **UV flatbed** (Grando 6090: head 1 = white, head 2 = CMYK + varnish): UV DTF stickers with white
+  border and CutContour cut line, varnish/white relief in passes, double-sided prints for glass/acrylic,
+  height calibration chart.
 
 Output: PDF / AI / EPS with **Separation spot colours** (White, RDG_GLOSS, CutContour), overprint and
-layers, ready for Flexi's "Use Printer Spot Colors". A pre-print check warns about low resolution,
-oversize artwork, CMYK files and missing transparency. Optional AI assistant via a local
+layers, ready for Flexi's "Use Printer Spot Colors". Optional AI assistant via a local
 [Ollama](https://ollama.com) model or [9router](https://www.npmjs.com/package/9router).
 
-The user interface and documentation are in Greek; identifiers in the code are English.
+> The application's interface is currently in Greek; an English UI is in preparation.
 
-**Run:** `pip install numpy opencv-python scipy pillow` then `python dtf_studio.py`
-(or `build_exe.bat` for a single-file Windows exe). `dtf_studio.html` is a browser-only version.
-CLI: `python dtf_halftone.py --help`.
-
-License: MIT (see `LICENSE`).
-
----
-
-# DTF / UV DTF Halftone script
-
-## Έκδοση για browser: `dtf_studio.html`
-Διπλό κλικ στο `dtf_studio.html`: ανοίγει στον Chrome/Edge, χωρίς Python και χωρίς εγκατάσταση.
-Ίδιες λειτουργίες με την εφαρμογή (αυτοκόλλητο, ανάγλυφο, φωτογραφία, διπλή όψη, DTF ρούχα, βαθμονόμηση)
-και ίδιο PDF για Flexi. Σύρεις τις εικόνες στο πλαίσιο, πατάς «Δημιουργία PDF» και κατεβαίνει μόνο το PDF.
-Η επεξεργασία γίνεται μέσα στον browser: τίποτα δεν ανεβαίνει στο ίντερνετ. Οι ρυθμίσεις θυμούνται
-στον browser. Δεν έχει τη μορφή «ξεχωριστό PDF ανά πέρασμα» (μόνο μία σελίδα ή πολλές σελίδες).
-
-## Εφαρμογή DTF Studio (με παράθυρο)
-**`dist\DTF_Studio.exe`**: διπλό κλικ, χωρίς Python. Μπορείς και να σύρεις εικόνες πάνω στο exe.
-1. Αριστερά διαλέγεις τι θέλεις: Αυτοκόλλητο UV DTF / Αυτοκόλλητο με ανάγλυφο / Φωτογραφία με
-   ανάγλυφο (τραπέζι) / Διπλής όψης / DTF ρούχα / Βαθμονόμηση ύψους. Οι ρυθμίσεις μπαίνουν αυτόματα.
-2. «Προσθήκη…» εικόνες (μία ή πολλές) και, αν θες, φάκελο εξόδου.
-3. Αλλάζεις ό,τι χρειάζεται στις καρτέλες (ⓘ = εξήγηση με το ποντίκι).
-4. «▶ Δημιουργία PDF». Δεξιά βλέπεις προεπισκόπηση (σε λευκό, ανάγλυφο, πίσω όψη, έλεγχος γραμμών),
-   κάτω την καταγραφή με προειδοποιήσεις (χαμηλή ανάλυση, λεπτές γραμμές κ.λπ.).
-- Οι ρυθμίσεις (π.χ. ονόματα spot στην καρτέλα Flexi) θυμούνται στο `%APPDATA%\DTF_Studio\settings.json`.
-- Μενού Ρυθμίσεις → «Αντιγραφή εντολής»: δίνει την ίδια δουλειά ως εντολή για τη γραμμή εντολών.
-- Χωρίς exe: `python dtf_studio.py`.
-- Νέο exe μετά από αλλαγές στον κώδικα: διπλό κλικ στο `build_exe.bat` (βγαίνει στο `dist`).
-- Το exe είναι ~110 MB και ανοίγει σε μερικά δευτερόλεπτα (αποσυμπιέζει τις βιβλιοθήκες).
-
-## Δύο μηχανήματα, χωριστά
-Πάνω αριστερά (ή μενού «Μηχάνημα») διαλέγεις **👕 DTF ρούχα** (ρολό 60 cm) ή **🖨 UV Grando 6090**.
-Κάθε μηχάνημα δείχνει μόνο τις δικές του λειτουργίες και καρτέλες και θυμάται τις δικές του ρυθμίσεις
-(ονόματα spot, LPI, choke, φάκελο εξόδου, μορφή αρχείου). Η εφαρμογή ανοίγει στο τελευταίο μηχάνημα.
-- DTF ρούχα: «DTF ρούχα (halftone)» και «Φύλλο DTF σε ρολό». Χωρίς βερνίκι, ανάγλυφο, διπλή όψη, περίγραμμα.
-- UV Grando: αυτοκόλλητο, αυτοκόλλητο με ανάγλυφο, φωτογραφία με ανάγλυφο, διπλής όψης, βαθμονόμηση.
-- Σπάνιες ρυθμίσεις (γωνία, ανάλυση κουκκίδων, μορφή PDF, πλαγιές ανάγλυφου κ.ά.): Ρυθμίσεις → «Προχωρημένες ρυθμίσεις».
-
-## Νέες επιλογές
-- **Χρώμα υφάσματος** (DTF, καρτέλα Βασικά): σκούρο → λευκό 100%, ανοιχτό → 70%, λευκό → 50%. Λιγότερο λευκό
-  μελάνι και πιο μαλακό τύπωμα σε ανοιχτά ρούχα (`--white-tint`).
-- **Χρώμα έξω από το λευκό** (DTF, καρτέλα Λευκό): spread 0.1-0.2 mm. Το χρώμα βγαίνει λίγο έξω από τις
-  συμπαγείς άκρες, το λευκό μένει: μια μικρή μετατόπιση δεν δείχνει λευκή γραμμή (`--spread-mm`).
-- **Γραμμή κοπής** (UV, καρτέλα Βασικά): διανυσματική γραμμή σε spot «CutContour», στο δικό της layer, για
-  plotter / Flexi Cut. «Απόσταση κοπής» -0.3 = λίγο μέσα από την άκρη (`--cut-contour --cut-offset-mm`).
-  Φαίνεται ματζέντα στην προεπισκόπηση.
-- **Έλεγχος πριν την εκτύπωση** (και στα δύο): πριν ξεκινήσει ελέγχει ανάλυση στο τελικό μέγεθος (< 150 DPI),
-  αν χωράει στο μηχάνημα (ρολό DTF / τραπέζι 60×90), αρχεία CMYK και εικόνες χωρίς διάφανο φόντο στο DTF.
-  Αν βρει κάτι, ρωτάει «Συνέχεια;». Στο τέλος η γραμμή κατάστασης λέει πόσες προειδοποιήσεις έχει η καταγραφή.
-
-## Εγκατάσταση (μία φορά)
-1. Python 3.9+ από python.org (τσέκαρε «Add to PATH»)
+## Installation
+1. Python 3.9+ from python.org (tick "Add to PATH").
 2. `pip install pillow numpy opencv-python scipy`
 
-## Γρήγορη χρήση
-- Σύρε εικόνα πάνω στο `DTF_halftone.bat`. Ή:
-- `python dtf_halftone.py εικόνα.png --remove-bg auto --width-cm 28`
+Run the windowed app with `python dtf_studio.py`, or build a single-file Windows exe with
+`build_exe.bat` (output in `dist\`, ~110 MB, starts in a few seconds).
 
-**Τι αποθηκεύεται (`--keep`, στην εφαρμογή «Αποθήκευση»):**
-- `pdf` (προεπιλογή): **μόνο το PDF**, δίπλα στην εικόνα (ή στον φάκελο εξόδου). Τίποτα άλλο.
-- `previews`: PDF + εικόνες προεπισκόπησης σε φάκελο `<όνομα>_dtf`.
-- `all`: όλα, και οι μάσκες λευκού/βερνικιού/περασμάτων σε PNG (για άλλα RIP).
-Ό,τι δεν κρατιέται πάει στον προσωρινό φάκελο των Windows (από εκεί η εφαρμογή δείχνει την προεπισκόπηση).
+## Browser version: `dtf_studio.html`
+Double-click `dtf_studio.html`: opens in Chrome/Edge, no Python, no installation. Same modes as the app
+(sticker, relief, photo, double-sided, DTF garment, calibration) and the same PDF for Flexi. Drop images
+in, press "Create PDF", and only the PDF is downloaded. Everything is processed inside the browser;
+nothing is uploaded. It has no "one PDF per pass" layout (single page or multiple pages only).
 
-Με `--keep all` ο φάκελος `<όνομα>_dtf` έχει:
+## The DTF Studio app
+1. On the left choose the job: UV DTF sticker / Sticker with relief / Photo with relief (on the table) /
+   Double-sided / DTF garment / Height calibration. Settings are filled in automatically.
+2. "Add…" one or more images and, optionally, an output folder.
+3. Adjust anything in the tabs (ⓘ = explanation on hover).
+4. "▶ Create PDF". The right side shows previews (on white, relief, back side, thin-line check);
+   the log below lists warnings (low resolution, thin lines, etc.).
 
-| Αρχείο | Τι είναι |
+- Settings (e.g. spot names in the Flexi tab) are saved in `%APPDATA%\DTF_Studio\settings.json`.
+- Help → "Copy command" gives the same job as a command line.
+
+### Two machines, fully separate
+Top left (or the "Machine" menu) selects **👕 DTF garments** (60 cm roll) or **🖨 UV Grando 6090**.
+Each machine shows only its own modes and tabs and remembers its own settings (spot names, LPI, choke,
+output folder, file format). The app opens on the last machine used.
+- DTF garments: "DTF garment (halftone)" and "DTF gang sheet on roll". No varnish, relief, double-sided or border.
+- UV Grando: sticker, sticker with relief, photo with relief, double-sided, calibration.
+- Rarely used settings (angle, dot resolution, PDF layout, relief slopes, …): Settings → "Advanced settings".
+
+### Newer options
+- **Garment colour** (DTF, Basic tab): dark → white 100%, light → 70%, white → 50%. Less white ink and a
+  softer hand on light garments (`--white-tint`).
+- **Colour outside the white** (DTF, White tab): spread of 0.1–0.2 mm. Colour extends slightly past solid
+  edges while the white stays put, so a small misregistration shows no white line (`--spread-mm`).
+- **Cut line** (UV, Basic tab): vector path in spot colour "CutContour" on its own layer, for a plotter /
+  Flexi Cut. "Cut offset" −0.3 = slightly inside the edge (`--cut-contour --cut-offset-mm`). Shown in
+  magenta in the preview.
+- **Pre-print check** (both machines): before processing, checks the resolution at final size (< 150 DPI),
+  whether the artwork fits the machine (DTF roll / 60×90 table), CMYK files and, for DTF, images without
+  a transparent background. If something is found it asks "Continue?". At the end the status bar shows how
+  many warnings are in the log.
+
+## Command line
+- Drag an image onto `DTF_halftone.bat`, or:
+- `python dtf_halftone.py image.png --remove-bg auto --width-cm 28`
+
+**What is kept (`--keep`, "Save" in the app):**
+- `pdf` (default): **only the PDF**, next to the image (or in the output folder).
+- `previews`: PDF + preview images in a `<name>_dtf` folder.
+- `all`: everything, including white/varnish/pass masks as PNG (for other RIPs).
+
+Anything not kept goes to the Windows temp folder (the app shows its previews from there).
+
+With `--keep all` the `<name>_dtf` folder contains:
+
+| File | What it is |
 |---|---|
-| `_print.png` | Το τελικό για το RIP: 300 DPI, το alpha μόνο 0% ή 100% |
-| `_white_underbase.png` | Το λευκό layer με choke (μαύρο = λευκή μελάνη) |
-| `_varnish.png` | (μόνο `--uv`) η μάσκα για βερνίκι/gloss |
-| **`_flexi.pdf`** | **Για το Flexi: Color + White (spot, overprint) + Varnish (spot, overprint, tint %)** |
-| `_preview_black / _white / _transparent.png` | Πώς θα δείχνει σε μαύρο ή λευκό ύφασμα |
+| `_print.png` | Final image for the RIP: 300 DPI, alpha only 0% or 100% |
+| `_white_underbase.png` | White layer with choke (black = white ink) |
+| `_varnish.png` | (only `--uv`) varnish/gloss mask |
+| **`_flexi.pdf`** | **For Flexi: Color + White (spot, overprint) + Varnish (spot, overprint, tint %)** |
+| `_preview_black / _white / _transparent.png` | How it will look on a black or white garment |
 
-## Συνταγές
-**Εικόνα ChatGPT με «ψεύτικο» λευκό φόντο, μπλουζάκι:**
+## Recipes
+**ChatGPT image with a fake white background, T-shirt:**
 `python dtf_halftone.py art.png --remove-bg white --width-cm 28 --lpi 35`
 
-**Μαύρο μπλουζάκι, το μαύρο του σχεδίου να γίνει το ύφασμα (πιο απαλό στο χέρι, λιγότερο μελάνι):**
+**Black T-shirt, the black of the design becomes the fabric (softer hand, less ink):**
 `python dtf_halftone.py art.png --remove-bg auto --knockout black --width-cm 28`
 
-**Αυτοκόλλητο UV DTF με λευκό περίγραμμα 3 mm και διπλό λευκό:**
+**UV DTF sticker with a 3 mm white border and double white:**
 `python dtf_halftone.py sticker.png --uv --remove-bg auto --width-cm 8 --border-mm 3 --white-passes 2`
 
-Σειρά UV DTF (xTool/Atomm): λευκό → χρώμα → βερνίκι πάνω στην κολλητική πλευρά του A film, μετά πλαστικοποίηση με B film.
-Το xTool προτείνει ΧΩΡΙΣ ανάγλυφο στα αυτοκόλλητα film (μπορεί να σπάσει/ξεκολλήσει) - κάνε δοκιμή με το `UV_DTF_relief.bat`.
+UV DTF order (xTool/Atomm): white → colour → varnish on the adhesive side of the A film, then laminate
+with the B film. xTool advises **no** relief on sticker film (it may crack or lift); test with
+`UV_DTF_relief.bat`.
 
-**Αυτοκόλλητο UV DTF:**
-`python dtf_halftone.py sticker.png --uv --width-cm 8 --choke-mm 0.15`
+**Vintage/distressed texture with dithering instead of dots:** `--mode fs` (Floyd–Steinberg) or `--mode bayer`.
 
-**Vintage/distressed υφή με dithering αντί για κουκκίδες:**
-`--mode fs` (Floyd-Steinberg) ή `--mode bayer`
-
-## Βασικές ρυθμίσεις
-| Ρύθμιση | Default | Σημείωση |
+## Main settings
+| Setting | Default | Note |
 |---|---|---|
-| `--lpi` | 35 (UV: 55) | Μικρότερο = μεγαλύτερες, πιο ορατές κουκκίδες. DTF ρούχα 25-45 |
-| `--angle` | 22.5 | Γωνία πλέγματος (22.5 / 45 είναι κλασικές) |
-| `--shape` | round | round, square, diamond (κουκκίδες), line (γραμμές), cross (σταυρωτές), wave (κύματα), crosswave (σταυρωτά κύματα) |
-| `--wave-amp / --wave-len` | 0.35 / 4 | Μόνο για wave/crosswave: πλάτος και μήκος κύματος σε κελιά |
-| `--min-dot-mm` | 0.25 (UV: 0.2) | Πιο μικρές κουκκίδες σβήνονται (δεν πιάνει η σκόνη / ξεκολλάνε) |
-| `--choke-mm` | 0.15 | Πόσο μικραίνει το λευκό για να μη φαίνεται «άλως» |
-| `--no-protect-thin` | - | Από default, γραμμές/γράμματα πιο λεπτά από ~2×choke κρατάνε λευκό (1px μέσα από την άκρη, ή ολόκληρο κάτω από ~0.25 mm), αλλιώς θα έβγαιναν διάφανα. Αυτό το κλείνει |
-| `--thin-mm` | 0.5 1.0 | Όρια του ελέγχου λεπτών γραμμών (κόκκινο / πορτοκαλί) |
-| `--border-mm` | 0 (στα .bat αυτοκόλλητων: 3) | Λευκό περίγραμμα αυτοκόλλητου. Όλο το σχήμα γεμίζει λευκό και βερνίκι. 3-5 mm = κλασικό αυτοκόλλητο, κάτω από 2 mm δεν ξεχωρίζει σε «φασαριόζικη» επιφάνεια |
-| `--white-passes` | 1 | Περάσματα λευκού underbase. 2-3 για πιο αδιαφανές λευκό σε σκούρες/διάφανες επιφάνειες. Τα επιπλέον μπαίνουν σε σελίδες πριν το χρώμα |
-| `--knockout` | - | black / white: το χρώμα του υφάσματος γίνεται διάφανο |
-| `--ko-start / --ko-end` | 0.08 / 0.35 | Πόσο επιθετικό είναι το knockout |
-| `--c2a-opaque` | 0.85 | Αν «τρώει» σκούρα σημεία του σχεδίου, κατέβασέ το (π.χ. 0.75) |
-| `--solid-above / --clear-below` | 0.92 / 0.06 | Πάνω από αυτό μένει συμπαγές, κάτω από αυτό σβήνει |
+| `--lpi` | 35 (UV: 55) | Lower = bigger, more visible dots. DTF garments 25–45 |
+| `--angle` | 22.5 | Screen angle (22.5 / 45 are classic) |
+| `--shape` | round | round, square, diamond (dots), line, cross, wave, crosswave |
+| `--wave-amp / --wave-len` | 0.35 / 4 | wave/crosswave only: amplitude and wavelength in cells |
+| `--min-dot-mm` | 0.25 (UV: 0.2) | Smaller dots are removed (powder won't hold / they peel) |
+| `--choke-mm` | 0.15 | How much the white shrinks so no white halo shows |
+| `--no-protect-thin` | – | By default lines/letters thinner than ~2×choke keep their white (1 px inside the edge, or all of it below ~0.25 mm), otherwise they would print transparent. This turns that off |
+| `--thin-mm` | 0.5 1.0 | Limits of the thin-line check (red / orange) |
+| `--border-mm` | 0 (sticker .bat files: 3) | White sticker border. The whole shape gets white and varnish. 3–5 mm = classic sticker |
+| `--white-passes` | 1 | White underbase passes. 2–3 for more opaque white on dark/clear surfaces; extra passes go on pages before the colour |
+| `--knockout` | – | black / white: the fabric colour becomes transparent |
+| `--ko-start / --ko-end` | 0.08 / 0.35 | How aggressive the knockout is |
+| `--c2a-opaque` | 0.85 | If dark areas of the design get eaten, lower it (e.g. 0.75) |
+| `--solid-above / --clear-below` | 0.92 / 0.06 | Above this stays solid, below this is removed |
 
-## Μορφή PDF: μία σελίδα (προεπιλογή) ή πολλές σελίδες
-**Μία σελίδα (`--layout single`)**, όπως το PDF από CorelDRAW που τυπώθηκε σωστά στον Grando:
-μία σελίδα με layers: **Color** + **λευκό** (spot) + **RDG_GLOSS** (spot, overprint). Το Flexi κάνει τη σειρά
-λευκό → χρώμα → βερνίκι.
-- Ανάγλυφο σε μία σελίδα: το ύψος μπαίνει ως **απόχρωση** του spot (λευκού ή βερνικιού):
-  100% = N περάσματα, 1/N = ένα πέρασμα. Στο Flexi βάζεις το spot να τυπώνει N φορές.
-- Περάσματα λευκού > 1: σε μία σελίδα τα ορίζεις στο Flexi.
-- Βεβαιώσου με το PDF βαθμονόμησης (κι αυτό σε μία σελίδα, απόχρωση k/N) ότι τα τετράγωνα ανεβαίνουν
-  σκαλί-σκαλί. Αν όχι, το Flexi δεν μετατρέπει την απόχρωση σε ύψος → διάλεξε «πολλές σελίδες».
+## PDF layout: single page (default), pages or files
+**Single page (`--layout single`)**, like a CorelDRAW PDF that printed correctly on the Grando: one page
+with layers **Color** + **white** (spot) + **RDG_GLOSS** (spot, overprint). Flexi prints white → colour → varnish.
+- Relief on a single page: the height is stored as the **tint** of the spot (white or varnish):
+  100% = N passes, 1/N = one pass. In Flexi set that spot to print N times.
+- White passes > 1: on a single page you set them in Flexi.
+- Check with the calibration PDF (also single page, tint k/N) that the squares step up. If not, Flexi does
+  not turn tint into height → use "multiple pages".
 
-**Πολλές σελίδες (`--layout pages`)**: μία σελίδα ανά πέρασμα, όλες στην ίδια θέση.
+**Multiple pages (`--layout pages`)**: one page per pass, all in the same position.
 
-**Ξεχωριστά αρχεία (`--layout files`)**: ένα PDF ανά πέρασμα, αριθμημένα με τη σειρά εκτύπωσης
-(`_01_White_pass_1.pdf` … `_NN_Color.pdf` … `_RDG_GLOSS.pdf`). Στο Flexi 21+: Production Manager →
-διάλεξε όλα με τη σειρά → δεξί κλικ «Create layer job». Αυτός είναι ο επίσημος τρόπος της SAi για
-πολλά στρώματα.
+**Separate files (`--layout files`)**: one PDF per pass, numbered in print order
+(`_01_White_pass_1.pdf` … `_NN_Color.pdf` … `_RDG_GLOSS.pdf`). In Flexi 21+: Production Manager →
+select all in order → right-click "Create layer job" (SAi's official multi-layer workflow).
 
-### Έλεγχος στο Flexi (από τον οδηγό της SAi και το forum Signs101)
-- «RIP & Print»: **ξετσέκαρε «Ignore overprint»**. Αλλιώς το λευκό/βερνίκι μπορεί να σβήσει το χρώμα.
-- Τσέκαρε **«Use Printer Spot Colors»** και αντιστοίχισε τα ονόματα spot σε Λευκό / Βερνίκι.
-- Color mode με λευκό/βερνίκι (π.χ. CMYKWV).
-- Ονόματα spot χωρίς κενά: ένα κενό αρκεί για να μην τυπωθεί τίποτα, χωρίς μήνυμα λάθους.
-  Η εφαρμογή έχει έτοιμα ζευγάρια: RDG_WHITE/RDG_GLOSS (Roland), White/RDG_GLOSS, Spot1/Spot2, White/Varnish.
+### Flexi checklist (from SAi's guide and the Signs101 forum)
+- "RIP & Print": **untick "Ignore overprint"**, otherwise white/varnish may knock out the colour.
+- Tick **"Use Printer Spot Colors"** and map the spot names to White / Varnish.
+- Colour mode with white/varnish (e.g. CMYKWV).
+- Spot names without spaces: a single space is enough for nothing to print, with no error.
+  The app has ready pairs: RDG_WHITE/RDG_GLOSS (Roland), White/RDG_GLOSS, Spot1/Spot2, White/Varnish.
 
-### Μέγιστο ύψος ανάγλυφου
-`--emboss-height-mm 0.5` (ή «ή μέγιστο ύψος (mm)» στην εφαρμογή): τα περάσματα βγαίνουν αυτόματα
-= ύψος ÷ «Πάχος περάσματος». Συνηθισμένα: 10-20 στρώσεις, ~0.1-1 mm. Πάνω από ~1.5 mm
-το script προειδοποιεί (ράγισμα / χτύπημα κεφαλής).
-Η **διπλή όψη βγαίνει πάντα σε σελίδες** (πίσω και μπροστά χρώμα δεν χωράνε σε μία σελίδα).
+### Maximum relief height
+`--emboss-height-mm 0.5`: passes are computed as height ÷ "pass thickness". Typical: 10–20 layers,
+~0.1–1 mm. Above ~1.5 mm the script warns (cracking / head strike).
+**Double-sided output is always on pages** (back and front colour cannot share a page).
 
-## PDF για Flexi
-Το PDF έχει 3 layers (φαίνονται και σε Acrobat/Illustrator):
-1. **Color**: η εικόνα με τη διαφάνεια
-2. **White**: spot χρώμα με overprint, οπότε δεν σβήνει το χρώμα από κάτω
-3. **Varnish**: spot χρώμα με overprint, με απόχρωση `--varnish-tint` (π.χ. 50 = ενδιάμεση)
+## PDF for Flexi
+The PDF has 3 layers (also visible in Acrobat/Illustrator):
+1. **Color**: the image with transparency
+2. **White**: spot colour with overprint, so it does not knock out the colour below
+3. **Varnish**: spot colour with overprint, tint `--varnish-tint` (e.g. 50 = semi-gloss)
 
-| Ρύθμιση | Default | |
+| Setting | Default | |
 |---|---|---|
-| `--white-name` | White | Το όνομα που περιμένει το Flexi για το λευκό |
-| `--varnish-name` | Varnish | Το όνομα για το βερνίκι |
-| `--varnish-tint` | 100 | % απόχρωση βερνικιού |
-| `--varnish` | - | Βάζει βερνίκι και χωρίς `--uv` |
-| `--no-white` | - | Χωρίς λευκό |
-| `--white-dots` | shrink | Λευκό κάτω από τις κουκκίδες: shrink / full / none |
-| `--no-pdf` | - | Να μη βγει PDF |
-| `--varnish-page` | separate με `--emboss`, αλλιώς same | `same` = βερνίκι στη σελίδα του χρώματος, `separate` = σε δική του σελίδα μετά (όταν χρώμα και βερνίκι είναι στην ίδια κεφαλή) |
+| `--white-name` | White | Name Flexi expects for white |
+| `--varnish-name` | RDG_GLOSS | Name for varnish |
+| `--varnish-tint` | 100 | Varnish tint % |
+| `--varnish` | – | Add varnish without `--uv` |
+| `--no-white` | – | No white |
+| `--white-dots` | shrink | White under halftone dots: shrink / full / none |
+| `--no-pdf` | – | Do not write a PDF |
+| `--varnish-page` | separate with `--emboss`, else same | `same` = varnish on the colour page, `separate` = on its own page after (when colour and varnish share a head) |
 
-Σε απλό viewer (Edge/Chrome) ή στην οθόνη του Flexi/CorelDRAW το PDF δείχνει το λευκό (γαλάζιο) και το
-βερνίκι (κίτρινο) ΠΑΝΩ από το χρώμα, γιατί δεν προσομοιώνει το overprint. Είναι μόνο εμφάνιση, το ίδιο
-κάνει και ένα PDF από CorelDRAW. Για να δεις τα χρώματα: κρύψε τα layers «White»/«Varnish» από το
-παράθυρο Layers του viewer, ή δες την προεπισκόπηση της εφαρμογής.
-Για σωστή προεπισκόπηση: Acrobat → Output Preview / Overprint Preview, ή κατευθείαν το Flexi.
+A plain viewer (Edge/Chrome) or the Flexi/CorelDRAW screen shows white (light blue) and varnish ON TOP of
+the colour because it does not simulate overprint. That is display only; a CorelDRAW PDF looks the same.
+For a correct preview use Acrobat → Output Preview / Overprint Preview, or Flexi itself.
 
-**Σημαντικό:** τα ονόματα των spot πρέπει να είναι ΑΚΡΙΒΩΣ ίδια (και με κεφαλαία/πεζά) με αυτά
-που έχει ρυθμισμένα το Flexi για τα κανάλια λευκού/βερνικιού. Αν έχεις ήδη ένα PDF που δουλεύει,
-δες τα ονόματα εκεί και βάλε τα στο `UV_DTF_sticker.bat`.
+**Important:** spot names must match EXACTLY (including case) the names configured in Flexi for the
+white/varnish channels.
 
-## Διπλής όψης (γυαλί, ακρυλικό, βιτρίνες)
-Σύρε μία εικόνα στο `UV_double_sided.bat` (ίδια και στις δύο όψεις) ή δύο εικόνες (1η μπροστά, 2η πίσω).
+## Double-sided (glass, acrylic, shop windows)
+Drag one image onto `UV_double_sided.bat` (same on both sides) or two images (1st front, 2nd back).
 `python dtf_halftone.py front.png --back-image back.png --double-sided --uv --remove-bg auto --width-cm 8 --border-mm 3 --white-passes 2`
 
-Σειρά σελίδων στο PDF (ίδια για UV DTF film και για εκτύπωση στην πίσω πλευρά διάφανου στο τραπέζι):
-1. **Color back (mirrored)**: η πίσω όψη, καθρεφτισμένη, γιατί φαίνεται μέσα από το διάφανο
-2. **White blocker** × `--white-passes`: λευκό «τείχος» ανάμεσα, για να μη φαίνεται η μία όψη από την άλλη
-3. **Color**: η μπροστινή όψη
-4. **Varnish**: σε δική του σελίδα (χρώμα και βερνίκι είναι στην ίδια κεφαλή στον Grando)
+Page order:
+1. **Color back (mirrored)**: seen through the clear material
+2. **White blocker** × `--white-passes`: a white wall between the two sides
+3. **Color**: the front
+4. **Varnish**: on its own page (colour and varnish share a head on the Grando)
 
-Βγάζει και `_preview_back.png` (πώς φαίνεται η πίσω όψη) και `_white_blocker.png`.
-Έχει νόημα μόνο σε διάφανα αντικείμενα. Δεν συνδυάζεται με ανάγλυφο.
+Only meaningful on clear objects. Cannot be combined with relief.
 
-## Ανάγλυφο βερνίκι (3D texture)
+## Varnish relief (3D texture)
 `python dtf_halftone.py logo.png --uv --width-cm 8 --emboss passes --emboss-levels 6`
 
-- **passes** (προτείνεται, αυτό κάνει το `UV_DTF_relief.bat`): σελ.1 = Color + White χωρίς βερνίκι,
-  σελ.2..N+1 = ένα πέρασμα βερνικιού η καθεμία (σελ.2 = όλο το σχέδιο/βάση … τελευταία = μόνο οι κορυφές).
-  Τύπωσε ΟΛΕΣ τις σελίδες με τη σειρά, στην ίδια θέση στο τραπέζι. Πραγματικό ύψος βγαίνει μόνο έτσι.
-- **tint**: ένα μόνο κανάλι βερνικιού με απόχρωση ανάλογη του ύψους (20% χαμηλά → 100% ψηλά).
-  Ένα πέρασμα = ελάχιστο ύψος, κυρίως διαφορά γυαλάδας. Χρήσιμο αν το Flexi κάνει μόνο του πολλά περάσματα.
-- **both**: σελ.1 με tint ΚΑΙ σελίδες περασμάτων. **Μην τα τυπώσεις όλα μαζί** (διπλό βερνίκι):
-  ή μόνο τη σελ.1, ή σελ.1 με το layer «Varnish relief» κλειστό + τις υπόλοιπες.
+- **passes** (recommended, used by `UV_DTF_relief.bat`): page 1 = Color + White without varnish,
+  pages 2..N+1 = one varnish pass each (page 2 = whole design/base … last = peaks only).
+  Print ALL pages in order, in the same position. Only this gives real height.
+- **tint**: a single varnish channel with tint proportional to height (20% low → 100% high).
+- **both**: page 1 with tint AND pass pages. **Don't print them all** (double varnish).
 
-Περισσότερο ύψος: ανέβασε `--emboss-levels` (π.χ. 10-15).
+**Photo on a flat surface (wood, plexi, aluminium, tile):** drag it onto `UV_photo_relief.bat`
+(no background removal, 20 cm wide, 8 passes, height from `detail`).
 
-**Φωτογραφία σε επίπεδη επιφάνεια (ξύλο, plexi, αλουμίνιο, πλακάκι):** σύρε τη στο `UV_photo_relief.bat`.
-Δεν αφαιρεί φόντο, 20 cm πλάτος, 8 περάσματα, ύψος από τις λεπτομέρειες (`detail`). Στην αρχή του .bat
-αλλάζεις `WIDTH`, `LEVELS`, `SOURCE`, `INK` και `EXTRA`.
+**Default in both relief .bat files: height from WHITE ink (cheaper than varnish).**
+The Grando has 2 heads: head 1 prints white, head 2 colour AND varnish. Because colour and varnish come from
+the same head, varnish goes on its own page so the colour cures first:
+1. Pages 1…N: white passes (the 1st is the whole design = underbase, then smaller and smaller)
+2. Page N+1: Colour
+3. Last page: varnish everywhere (seal)
 
-**Προεπιλογή και στα δύο .bat ανάγλυφου: ύψος από ΛΕΥΚΟ (φθηνότερο από το βερνίκι).**
-Ο Grando 6090 έχει 2 κεφαλές: η 1η ρίχνει λευκό, η 2η χρώματα ΚΑΙ βερνίκι. Επειδή χρώμα και βερνίκι
-βγαίνουν από την ίδια κεφαλή, το βερνίκι μπαίνει σε δική του σελίδα, ώστε να στεγνώσει πρώτα το χρώμα:
-1. Σελ. 1…N: περάσματα λευκού (το 1ο είναι όλο το σχέδιο = underbase, μετά όλο και μικρότερα)
-2. Σελ. N+1: Χρώμα
-3. Τελευταία σελίδα: Βερνίκι παντού (σφράγισμα)
-Αν το Flexi σου τυπώνει μόνο του το βερνίκι σε ξεχωριστό πέρασμα, βάλε `--varnish-page same`
-και θα μπει στη σελίδα του χρώματος (μία σελίδα λιγότερη).
-Για διάφανο ανάγλυφο βερνικιού: `INK=varnish` στο .bat.
+### More relief settings
+(ideas from Mimaki 2.5D Texture Maker, Roland VersaWorks, eufyMake Studio)
 
-### Επιπλέον ρυθμίσεις ανάγλυφου
-(ιδέες από Mimaki 2.5D Texture Maker, Roland VersaWorks, eufyMake Studio)
-
-| Ρύθμιση | Default | Τι κάνει |
+| Setting | Default | What it does |
 |---|---|---|
-| `--emboss-from` | bright | Από πού βγαίνει το ύψος: `bright` ανοιχτό = ψηλό, `dark` σκούρο = ψηλό, `detail` σηκώνει υφή/πινελιές/μαλλιά (καλύτερο για φωτογραφίες), `edges` μόνο περιγράμματα |
-| `--emboss-detail-mm` | 1.5 | Για `detail`: μικρό = ψιλή υφή, μεγάλο = πιο «όγκοι» |
-| `--emboss-ink` | varnish | `varnish` = διάφανο ανάγλυφο πάνω από το χρώμα. `white` = ανάγλυφο από λευκό ΚΑΤΩ από το χρώμα (σελίδες λευκού → χρώμα). Μόνο με `passes` |
-| `--emboss-seal` | - | Βερνίκι παντού για λείο, γυαλιστερό φινίρισμα, σε δική του τελευταία σελίδα (δες `--varnish-page`) |
-| `--emboss-slope-mm` | 0 | Κάθε ψηλότερο πέρασμα μικραίνει τόσο → ομαλές πλαγιές αντί για «σκαλοπάτια» (π.χ. 0.05-0.15) |
-| `--emboss-cut` | 0 | % ύψους κάτω από το οποίο μένει επίπεδο → λιγότερο μελάνι (π.χ. 10-20) |
-| `--layer-um` | 20 | Πάχος ενός περάσματος σε µm, μόνο για την εκτίμηση ύψους. Μέτρησέ το στον Grando |
+| `--emboss-from` | bright | Height source: `bright` light = high, `dark` dark = high, `detail` texture/brush strokes/hair (best for photos), `edges` outlines only |
+| `--emboss-detail-mm` | 1.5 | For `detail`: small = fine texture, large = volumes |
+| `--emboss-ink` | varnish | `varnish` = clear relief over the colour. `white` = relief from white UNDER the colour. `passes` only |
+| `--emboss-seal` | – | Varnish everywhere for a smooth gloss finish, on its own last page |
+| `--emboss-slope-mm` | 0 | Each higher pass shrinks this much → smooth slopes instead of steps (e.g. 0.05–0.15) |
+| `--emboss-cut` | 0 | % of height below which it stays flat → less ink (e.g. 10–20) |
+| `--layer-um` | 20 | Thickness of one pass in µm, for the height estimate. Measure it on your printer |
 
-### Βαθμονόμηση ύψους (μία φορά ανά εκτυπωτή/ρύθμιση Flexi)
-1. Διπλό κλικ στο `Relief_calibration.bat`. Βγάζει στον φάκελο `calibration`:
-   `relief_test_varnish_10steps.pdf` και `relief_test_white_10steps.pdf` (+ `_preview.png`).
-2. Τύπωσε το καθένα (όλες τις σελίδες, ίδια θέση, ίδιο print mode που θα χρησιμοποιείς).
-3. Μέτρα με παχύμετρο το τετράγωνο `10x` και το υπόστρωμα δίπλα του:
-   **µm ανά πέρασμα = (ύψος 10x − υπόστρωμα) / 10**
-4. Βάλε το νούμερο στο `--layer-um` (ή στο `EXTRA` του .bat). Οι γραμμές 0.2-1.5 mm δείχνουν
-   πόσο λεπτή λεπτομέρεια κρατάει ψηλά χωρίς να απλώνει → ανάλογα ρύθμισε `--emboss-blur-mm`.
+### Height calibration (once per printer / Flexi setting)
+1. Double-click `Relief_calibration.bat`. It writes to `calibration\`:
+   `relief_test_varnish_10steps.pdf` and `relief_test_white_10steps.pdf` (+ `_preview.png`).
+2. Print each one (all pages, same position, the print mode you will use).
+3. Measure the `10x` square and the substrate next to it with a caliper:
+   **µm per pass = (height of 10x − substrate) / 10**
+4. Put the number in `--layer-um`.
 
-Το script τυπώνει εκτίμηση ύψους, συνολική επιφάνεια μελανιού και κάλυψη ανά πέρασμα.
-Αν τα τελευταία περάσματα έχουν πολύ μικρή κάλυψη, ρίξε τα `--emboss-levels`.
+Your own depth map (e.g. from eufyMake Studio or an AI model): `--depth-map depth.png`.
+Inverted result: `--emboss-invert`.
 
-Παράδειγμα (εικόνα με λευκό ανάγλυφο, χρώμα πάνω και γυαλιστερό σφράγισμα):
-`python dtf_halftone.py icon.jpg --width-cm 20 --emboss passes --emboss-levels 10 --emboss-ink white --emboss-from detail --emboss-slope-mm 0.1 --emboss-seal`
+## Lettering and thin-line check
+Each run writes `_check_thin.png` and reports the % of the design that is:
+- **red**: solid lines under 0.5 mm (risky, may not print/may break)
+- **orange**: 0.5–1 mm (borderline). Above 1 mm is safe
 
-Ο χάρτης ύψους βγαίνει από τη φωτεινότητα (ανοιχτό = ψηλό). Αν έχεις δικό σου depth map
-(π.χ. από eufyMake Studio ή AI): `--depth-map depth.png`. Αν βγαίνει ανάποδα: `--emboss-invert`.
-Το `_preview_relief.png` δείχνει περίπου πώς θα φαίνεται.
+DTF lettering guidance (Kolormatrix): bold typefaces, letters ≥ 4–5 mm (11–14 pt), script ≥ 6.4 mm (18 pt),
+line weight ≥ 1 mm. Check at real size, not zoomed in.
 
-## Έλεγχος γραμμάτων & λεπτών γραμμών
-Σε κάθε τρέξιμο βγαίνει `_check_thin.png` και μήνυμα με το % του σχεδίου που είναι:
-- **κόκκινο**: συμπαγείς γραμμές κάτω από 0.5 mm (ριψοκίνδυνο, μπορεί να μη βγει/να σπάσει)
-- **πορτοκαλί**: 0.5-1 mm (οριακό). Πάνω από 1 mm = ασφαλές
-Οι περιοχές halftone δεν μετράνε.
+## Dot quality, dot gain, FM, Illustrator, EPS
+- **Dot gain (`--dot-gain 10`)**: dots spread on film/UV and fades darken. With 10–15% dots are thinned
+  before screening (50% → ~40%). Find the value with a test print.
+- **Dot resolution (`--dpi 600` or `720`)**: rounder, cleaner dots. Large sizes are reduced automatically
+  (~35 MP limit) to save memory.
+- **Stochastic FM (`--mode fm`)**: blue-noise dots with no pattern and no moiré, for photos.
+- **Illustrator (`--format ai` or `both`)**: PDF-compatible `.ai` with the same content.
+- **EPS (`--format eps` or `pdf+eps`)**: PostScript 3 for RIPs that want EPS (AcroRIP, Maintop, …), spots as
+  Separation with overprint. Multi-page jobs become numbered files. Verified with Ghostscript.
 
-Οδηγίες γραμμάτων για DTF (Kolormatrix): χοντρές γραμματοσειρές (Montserrat Bold/Black, Anton,
-Bebas Neue, Oswald Bold, League Spartan, Impact, Arial Black, Cooper Black). Ασφαλές ύψος γραμμάτων
-≥ 4-5 mm (11-14 pt), λεπτά καλλιγραφικά ≥ 6.4 mm (18 pt), πάχος γραμμής ≥ 1 mm.
-Απόφυγε hairline/ultra-light, λεπτά περιγράμματα, μικρά «φθαρμένα» στίγματα, πολύ στενά γράμματα.
-Έλεγχε στο πραγματικό μέγεθος, όχι με zoom.
-
-## Ποιότητα κουκκίδων, dot gain, FM, Illustrator
-- **Dot gain (`--dot-gain 10`)**: η κουκκίδα «φουσκώνει» στο film/UV και τα fades σκουραίνουν. Με 10-15% οι
-  κουκκίδες λεπταίνουν πριν το halftone (στο 50% → ~40%) ώστε να τυπωθούν σωστά. Βρες την τιμή με μια δοκιμή.
-- **Ανάλυση κουκκίδων (`--dpi 600` ή `720`)**: πιο στρογγυλές, καθαρές κουκκίδες (ο Grando τυπώνει 720+).
-  Σε μεγάλα μεγέθη μειώνεται αυτόματα (όριο ~35 MP) για να μη γεμίσει η μνήμη.
-- **Stochastic FM (`--mode fm`)**: κουκκίδες «blue noise» χωρίς μοτίβο και χωρίς moiré, για φωτογραφίες.
-  Το μέγεθος κουκκίδας = «Ελάχ. κουκκίδα (mm)», ώστε να πιάνει στο film.
-- **Illustrator (`--format ai` ή `both`)**: βγάζει `.ai` για το RIP του DTF ή για άνοιγμα στο Illustrator.
-  Είναι PDF-compatible AI, όπως τα σημερινά αρχεία του Illustrator: ίδιο περιεχόμενο (χρώμα + λευκό +
-  βερνίκι ως spot, overprint, layers). - **EPS (`--format eps` ή `pdf+eps`)**: PostScript 3 για RIP που θέλουν EPS (AcroRIP, Maintop κ.ά.).
-  Χρώμα + λευκό + βερνίκι ως spot (Separation) με overprint, το ανάγλυφο ως απόχρωση του spot.
-  Το EPS χωράει μία σελίδα: όπου χρειάζονται πολλές (διπλή όψη, «πολλές σελίδες») βγαίνουν αριθμημένα
-  αρχεία `_01_…eps`, `_02_…eps` με τη σειρά εκτύπωσης. Ελέγχθηκε με Ghostscript (χωριστά κανάλια White/RDG_GLOSS).
-
-## Φύλλο DTF σε ρολό (gang sheet)
-Στην εφαρμογή: «Φύλλο DTF σε ρολό». Πρόσθεσε όλα τα σχέδια της παραγγελίας και με **διπλό κλικ** σε κάθε
-γραμμή βάλε πλάτος (cm) και τεμάχια. Το ίδιο σχέδιο μπορεί να μπει πολλές φορές με άλλο μέγεθος.
-Καρτέλα «Φύλλο»: πλάτος ρολού (60 cm), κενό ανάμεσα (5 mm), μέγιστο μήκος (κενό = ένα φύλλο), περιστροφή 90°.
-Κάθε σχέδιο γίνεται halftone + λευκό όπως στο «DTF ρούχα», και τοποθετείται με βάση το ΣΧΗΜΑ του (όχι
-ορθογώνιο), ώστε να χρειάζεται λιγότερο film. Βγαίνει ένα PDF (ή AI) με Color + λευκό spot σε overprint για
-το Flexi· κάθε σχέδιο μπαίνει μία φορά και επαναλαμβάνεται, οπότε το αρχείο μένει ελαφρύ.
-Η καταγραφή γράφει το μήκος film. Γραμμή εντολών:
+## DTF gang sheet on a roll
+In the app: "DTF gang sheet on roll". Add all designs of the order and **double-click** each row to set
+width (cm) and copies. Sheet tab: roll width (60 cm), gap (5 mm), maximum length, 90° rotation.
+Each design is screened like "DTF garment" and placed by its SHAPE (not its bounding box) to save film.
+One PDF (or AI) with Color + white spot in overprint; each design is embedded once and repeated, so the file
+stays small. Command line:
 `python gangsheet.py logo.png:28:2 logo.png:9:6 --roll-cm 60 --gap-mm 5`
 
-## AI: «Πρότεινε ρυθμίσεις»
-Κουμπί **«✨ Πρότεινε ρυθμίσεις»** δίπλα στη λίστα εικόνων. Το AI κοιτάζει την επιλεγμένη εικόνα και προτείνει
-λειτουργία, αφαίρεση φόντου, knockout, τρόπο halftone και (στο ανάγλυφο) από πού το ύψος. Κάθε πρόταση έχει
-εξήγηση και τσεκ· τίποτα δεν αλλάζει χωρίς **«Εφαρμογή»**. Η ανάλυση (DPI) ελέγχεται από την εφαρμογή, όχι από το μοντέλο.
+## AI: "Suggest settings" and assistant
+The **"✨ Suggest settings"** button looks at the selected image and suggests mode, background removal,
+knockout, halftone and (for relief) the height source, each with an explanation; nothing changes without
+**"Apply"**. The **AI assistant** tab answers questions about settings, Flexi and printing, optionally with
+the selected image. Both use the same AI source (Settings → AI settings…):
 
-**Πηγή AI** (Ρυθμίσεις → Ρυθμίσεις AI…, ή κλικ στη γραμμή «AI: …»). Όλες μιλούν το ίδιο OpenAI-συμβατό API:
-
-| Πηγή | Διεύθυνση | Κλειδί | Σημείωση |
+| Source | Address | Key | Note |
 |---|---|---|---|
-| Ollama (τοπικά) | `http://127.0.0.1:11434/v1` | όχι | δωρεάν, χωρίς ίντερνετ· στήνεται με `Εγκατάσταση_AI.bat` |
-| 9router | `http://localhost:20128/v1` | από το dashboard | `npm install -g 9router`, μετά `9router`· μοντέλα από πολλούς παρόχους |
-| Άλλο OpenAI-συμβατό | π.χ. `https://openrouter.ai/api/v1` | ναι | OpenRouter, LM Studio, OpenAI… |
+| Ollama (local) | `http://127.0.0.1:11434/v1` | no | free, offline; set up with `Εγκατάσταση_AI.bat` (AI installer) |
+| 9router | `http://localhost:20128/v1` | from its dashboard | `npm install -g 9router`, then `9router`; models from many providers |
+| Other OpenAI-compatible | e.g. `https://openrouter.ai/api/v1` | yes | OpenRouter, LM Studio, OpenAI… |
 
-Το μοντέλο πρέπει να «βλέπει» εικόνες. Η ρύθμιση γράφεται στο `%APPDATA%\DTF_Studio\ai.json`.
-Το 9router τρέχει μόνο στον υπολογιστή όπου είναι εγκατεστημένο· σε άλλον υπολογιστή χρησιμοποιήστε Ollama.
+The model must accept images. The setting is stored in `%APPDATA%\DTF_Studio\ai.json`.
+With 9router the question/image goes to the provider you configured; with Ollama it stays on your PC.
 
-### Μοντέλα για Ollama
-**Μοντέλα ανά υπολογιστή** (βιβλιοθήκη Ollama, Νοέμβριος 2026). Το `Εγκατάσταση_AI.bat` διαλέγει μόνο του:
-
-| Υπολογιστής | Μοντέλο | Λήψη | Σημείωση |
+### Ollama models by PC
+| PC | Model | Download | Note |
 |---|---|---|---|
-| Χωρίς κάρτα γραφικών, 8 GB RAM | `qwen3-vl:2b` | 1,9 GB | ελαφρύ, ~30-90 s ανά εικόνα στον επεξεργαστή |
-| Κάρτα 4-6 GB ή CPU με 16 GB RAM | `qwen3-vl:4b` (ή `gemma3:4b`) | 3,3 GB | καλή ισορροπία για laptop· το gemma3 έχει πολύ καλά ελληνικά |
-| Κάρτα 8 GB (RTX 2070, 3060 8GB) | **`qwen3-vl:8b`** | 6,2 GB | προτείνεται· ακριβές, καλό JSON/OCR |
-| Κάρτα 8 GB, ήδη εγκατεστημένο | `qwen2.5vl:7b` | 6,0 GB | δουλεύει, δεν χρειάζεται νέα λήψη |
-| Κάρτα 12-16 GB (RTX 3060 12GB, 4070) | `gemma3:12b` | 8,2 GB | πιο δυνατό, πολύ καλά ελληνικά |
-| Κάρτα 24 GB (RTX 3090/4090) | `qwen3-vl:32b` | 21 GB | το καλύτερο |
+| No GPU, 8 GB RAM | `qwen3-vl:2b` | 1.9 GB | light, ~30–90 s per image on CPU |
+| 4–6 GB GPU or 16 GB RAM | `qwen3-vl:4b` (or `gemma3:4b`) | 3.3 GB | good balance for laptops |
+| 8 GB GPU (RTX 2070, 3060 8GB) | **`qwen3-vl:8b`** | 6.2 GB | recommended |
+| 12–16 GB GPU | `gemma3:12b` | 8.2 GB | stronger |
+| 24 GB GPU | `qwen3-vl:32b` | 21 GB | best |
 
-Δεν προτείνονται: `llama3.2-vision` (με εικόνα υποστηρίζει μόνο αγγλικά), `moondream` (πολύ μικρό context, 2K),
-`llava` (παλιό). Το μοντέλο θα απαντά σε JSON με κωδικούς ρυθμίσεων· οι ελληνικές εξηγήσεις βγαίνουν από την εφαρμογή,
-ώστε να δουλεύουν και τα μικρά μοντέλα.
+`Εγκατάσταση_AI.bat` (AI installer) detects GPU/RAM/disk, installs Ollama via winget if missing, downloads a
+suitable model and writes the setting. Dry run: `Εγκατάσταση_AI.bat -DryRun`.
 
-**Εγκατάσταση σε άλλον υπολογιστή:** διπλό κλικ στο `Εγκατάσταση_AI.bat`. Βρίσκει κάρτα γραφικών/RAM/δίσκο,
-εγκαθιστά το Ollama (μέσω winget) αν λείπει, κατεβάζει το κατάλληλο μοντέλο και γράφει τη ρύθμιση στο
-`%APPDATA%\DTF_Studio\ai.json`. Δοκιμή χωρίς εγκατάσταση: `Εγκατάσταση_AI.bat -DryRun`.
+## Notes
+- If your RIP (Maintop, CADlink, AcroRIP, …) builds the white itself, give it only `_print.png` and set the choke there.
+- Always test on a small piece of film first: the smallest dot that holds depends on film, powder and pressure.
 
-## AI βοηθός (καρτέλα «AI βοηθός»)
-Ρωτάς στα ελληνικά για ρυθμίσεις, Flexi και εκτύπωση, προαιρετικά μαζί με την επιλεγμένη εικόνα. Χρησιμοποιεί τις
-ΙΔΙΕΣ ρυθμίσεις με το «✨ Πρότεινε ρυθμίσεις» (Ρυθμίσεις → Ρυθμίσεις AI…):
-- **Ollama** (τοπικά, ιδιωτικό, δωρεάν): γρήγορο με εικόνες, αλλά τα μικρά μοντέλα έχουν μέτρια ελληνικά.
-- **9router** (`http://localhost:20128/v1`): στέλνει την ερώτηση σε Claude, Gemini, GLM κ.ά. με τους δικούς σου
-  λογαριασμούς → πολύ καλύτερες απαντήσεις. Η ερώτηση/εικόνα πάει στον πάροχο που έχεις ρυθμίσει.
-  Εγκατάσταση: `Εγκατάσταση_AI.bat` (ρωτάει για 9router· χρειάζεται Node.js 20.18+) ή `npm install -g 9router`.
-  Ξεκίνημα: `9router` σε γραμμή εντολών. Στον πίνακα (localhost:20128/dashboard) σύνδεσε πάροχο και φτιάξε κλειδί,
-  μετά στο DTF Studio: Ρυθμίσεις AI… → 9router, κλειδί, μοντέλο.
-
-## Σημειώσεις
-- Αν το RIP σου (π.χ. Maintop, CADlink, AcroRIP) φτιάχνει μόνο του το λευκό, δώσε μόνο το `_print.png` και βάλε το choke εκεί.
-- Κάνε πρώτα δοκιμή σε μικρό κομμάτι film: το μέγεθος της κουκκίδας που «κρατάει» εξαρτάται από film, σκόνη και πίεση.
+## License
+MIT, see [LICENSE](LICENSE).
