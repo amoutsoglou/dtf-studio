@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTF Studio</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#1d2330; --muted:#5d6575; --line:#dde1e8;
+  --accent:#1f6feb; --accent-ink:#ffffff; --warn:#b35c00; --err:#c62828; --ok:#1a7f37; --soft:#eef3fd;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181e; --panel:#1e232b; --ink:#e6e9ef; --muted:#9aa3b2; --line:#2e3541;
+    --accent:#4c8dff; --accent-ink:#0b1220; --warn:#f0a35a; --err:#ff7b72; --ok:#56d364; --soft:#1f2a3d;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0}
+header .sub{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:12px;padding:12px;max-width:1500px;margin:0 auto}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.mode{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer}
+.mode input{margin-right:6px}
+.mode b{font-size:14px}
+.mode small{display:block;color:var(--muted);margin-left:22px}
+.mode:has(input:checked){border-color:var(--accent);background:var(--soft)}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+#drop.over{border-color:var(--accent);background:var(--soft)}
+#files{list-style:none;margin:8px 0 0;padding:0}
+#files li{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#files button{border:0;background:none;color:var(--err);cursor:pointer;font-size:15px}
+details{border:1px solid var(--line);border-radius:8px;margin-top:8px;padding:0 10px}
+details[open]{padding-bottom:8px}
+summary{cursor:pointer;padding:8px 0;font-weight:600}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px;align-items:center;margin:5px 0}
+@media (max-width:600px){.row{grid-template-columns:1fr}}
+.row label{color:var(--muted)}
+.row .hint{grid-column:2;color:var(--muted);font-size:12px;margin-top:-3px}
+input[type=text],input[type=number],select{width:100%;max-width:340px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.row input[type=checkbox]{justify-self:start;width:18px;height:18px}
+.warnbox{color:var(--err);font-size:13px;margin:8px 0 0}
+#run{width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+#run:disabled{opacity:.5;cursor:wait}
+progress{width:100%;height:8px;margin-top:8px}
+#log{white-space:pre-wrap;font:12px/1.4 Consolas,monospace;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
+#log .w{color:var(--warn)} #log .e{color:var(--err)} #log .o{color:var(--ok)}
+#pview{width:100%;aspect-ratio:1/1.1;background:repeating-conic-gradient(#cfd3da 0 25%,#e9ebef 0 50%) 0 0/16px 16px;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#pview canvas{max-width:100%;max-height:100%}
+#downloads a{display:block;margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--soft);color:var(--accent);text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>DTF Studio</h1>
+  <span class="sub">UV DTF / DTF → PDF για Flexi · halftone, λευκό, βερνίκι, ανάγλυφο, διπλή όψη · όλα τοπικά στον browser</span>
+</header>
+<main>
+  <section class="panel" id="modes">
+    <h2>Τι θέλεις να φτιάξεις;</h2>
+  </section>
+
+  <section class="panel">
+    <div id="drop">Σύρε εικόνες εδώ ή <u>κάνε κλικ</u> για επιλογή<br><span class="muted">PNG, JPG, WEBP · τίποτα δεν ανεβαίνει στο ίντερνετ</span>
+      <input type="file" id="fileIn" accept="image/*" multiple hidden></div>
+    <ul id="files"></ul>
+    <div id="settings"></div>
+    <button id="run">▶ Δημιουργία PDF</button>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div id="log"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Προεπισκόπηση</h2>
+    <select id="pchoice"></select>
+    <div id="pview" style="margin-top:8px"><span class="muted">Εμφανίζεται εδώ μετά τη δημιουργία</span></div>
+    <h2 style="margin-top:14px">Αρχεία PDF</h2>
+    <div id="downloads"><span class="muted">—</span></div>
+    <p class="muted">Στην οθόνη του Flexi/CorelDRAW το λευκό και το βερνίκι φαίνονται πάνω από το χρώμα (γαλάζιο/κίτρινο):
+      είναι μόνο εμφάνιση, γιατί δεν προσομοιώνουν το overprint.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================================
+   ΜΗΧΑΝΗ (ίδια λογική με το dtf_halftone.py)
+   ===================================================================================== */
+const DTF = (() => {
+  let logFn = () => {};
+  const log = (s) => logFn(s);
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const mmPx = (mm, dpi) => mm / 25.4 * dpi;
+  const INF = 1e20;
+
+  // ---------- απόσταση (exact EDT, Felzenszwalb) & μορφολογία ----------
+  function edt1d(f, n, d, v, z) {
+    let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (let q = 1; q < n; q++) {
+      let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= z[k]) { k--; s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+      k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const dq = q - v[k]; d[q] = dq * dq + f[v[k]]; }
+  }
+  // τετράγωνο της απόστασης κάθε pixel από το πλησιέστερο pixel με τιμή target (έξω από την εικόνα: αγνοείται)
+  function sqDist(m, w, h, target) {
+    const out = new Float32Array(w * h), n = Math.max(w, h);
+    const f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) f[y] = m[y * w + x] === target ? 0 : INF;
+      edt1d(f, h, d, v, z);
+      for (let y = 0; y < h; y++) out[y * w + x] = d[y];
+    }
+    for (let y = 0; y < h; y++) {
+      const o = y * w;
+      for (let x = 0; x < w; x++) f[x] = out[o + x];
+      edt1d(f, w, d, v, z);
+      for (let x = 0; x < w; x++) out[o + x] = d[x];
+    }
+    return out;
+  }
+  function erode(m, w, h, r) {
+    r = Math.round(r); if (r <= 0) return m.slice();
+    const d = sqDist(m, w, h, 0), o = new Uint8Array(w * h), rr = r * r;
+    for (let i = 0; i < o.length; i++) o[i] = m[i] && d[i] > rr ? 1 : 0;
+    return o;
+  }
+  function dilate(m, w, h, r) {
+    r = Math.round(r); if (r <= 0) return m.slice();
+    const d = sqDist(m, w, h, 1), o = new Uint8Array(w * h), rr = r * r;
+    for (let i = 0; i < o.length; i++) o[i] = d[i] <= rr ? 1 : 0;
+    return o;
+  }
+  const openM = (m, w, h, r) => dilate(erode(m, w, h, r), w, h, r);
+  const closeM = (m, w, h, r) => erode(dilate(m, w, h, r), w, h, r);
+  const and = (a, b) => { const o = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] & b[i]; return o; };
+  const or = (a, b) => { const o = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] | b[i]; return o; };
+  const andNot = (a, b) => { const o = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] & (b[i] ^ 1); return o; };
+  const count = (m) => { let c = 0; for (let i = 0; i < m.length; i++) c += m[i]; return c; };
+
+  // ---------- συνδεδεμένες περιοχές (4-γειτονιά) ----------
+  function labels(m, w, h) {
+    const lab = new Int32Array(w * h), stack = new Int32Array(w * h), sizes = [0];
+    let n = 0;
+    for (let i = 0; i < m.length; i++) {
+      if (!m[i] || lab[i]) continue;
+      n++; let sp = 0, cnt = 0; stack[sp++] = i; lab[i] = n;
+      while (sp) {
+        const p = stack[--sp]; cnt++;
+        const x = p % w;
+        if (x > 0 && m[p - 1] && !lab[p - 1]) { lab[p - 1] = n; stack[sp++] = p - 1; }
+        if (x < w - 1 && m[p + 1] && !lab[p + 1]) { lab[p + 1] = n; stack[sp++] = p + 1; }
+        if (p >= w && m[p - w] && !lab[p - w]) { lab[p - w] = n; stack[sp++] = p - w; }
+        if (p + w < m.length && m[p + w] && !lab[p + w]) { lab[p + w] = n; stack[sp++] = p + w; }
+      }
+      sizes.push(cnt);
+    }
+    return { lab, sizes, n };
+  }
+  function removeSpecks(m, w, h, minPx) {
+    if (minPx <= 0) return m;
+    const { lab, sizes, n } = labels(m, w, h);
+    const o = new Uint8Array(m.length); let removed = 0;
+    for (let k = 1; k <= n; k++) if (sizes[k] < minPx) removed++;
+    for (let i = 0; i < m.length; i++) o[i] = lab[i] && sizes[lab[i]] >= minPx ? 1 : 0;
+    log(`  καθάρισμα: αφαιρέθηκαν ${removed} κουκκίδες < ${minPx}px`);
+    return o;
+  }
+  // περιοχές του allowed που ακουμπάνε στην άκρη
+  function fromEdges(allowed, w, h) {
+    const seen = new Uint8Array(w * h), stack = new Int32Array(w * h); let sp = 0;
+    const push = (p) => { if (allowed[p] && !seen[p]) { seen[p] = 1; stack[sp++] = p; } };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+    while (sp) {
+      const p = stack[--sp], x = p % w;
+      if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p + w < w * h) push(p + w);
+    }
+    return seen;
+  }
+  function fillHoles(m, w, h) {
+    const inv = new Uint8Array(m.length); for (let i = 0; i < m.length; i++) inv[i] = m[i] ^ 1;
+    const outside = fromEdges(inv, w, h), o = new Uint8Array(m.length);
+    for (let i = 0; i < m.length; i++) o[i] = outside[i] ? 0 : 1;
+    return o;
+  }
+
+  // ---------- θόλωμα (3 box blur ≈ gaussian) ----------
+  function boxesForGauss(sigma, n) {
+    const wIdeal = Math.sqrt((12 * sigma * sigma / n) + 1); let wl = Math.floor(wIdeal); if (wl % 2 === 0) wl--;
+    const wu = wl + 2, m = Math.round((12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4));
+    const sizes = []; for (let i = 0; i < n; i++) sizes.push(i < m ? wl : wu); return sizes;
+  }
+  function boxBlurH(src, dst, w, h, r) {
+    const iarr = 1 / (r + r + 1);
+    for (let y = 0; y < h; y++) {
+      let ti = y * w, li = ti, ri = ti + r; const fv = src[ti], lv = src[ti + w - 1]; let val = (r + 1) * fv;
+      for (let j = 0; j < r; j++) val += src[ti + Math.min(j, w - 1)];
+      for (let j = 0; j <= r; j++) { val += src[Math.min(ri, y * w + w - 1)] - fv; ri++; dst[ti++] = val * iarr; }
+      for (let j = r + 1; j < w - r; j++) { val += src[ri++] - src[li++]; dst[ti++] = val * iarr; }
+      for (let j = Math.max(w - r, r + 1); j < w; j++) { val += lv - src[li++]; dst[ti++] = val * iarr; }
+    }
+  }
+  function transpose(src, w, h) { const o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[x * h + y] = src[y * w + x]; return o; }
+  function gauss(src, w, h, sigma) {
+    if (sigma < 0.3) return src.slice();
+    let a = src.slice(), b = new Float32Array(w * h);
+    for (const s of boxesForGauss(sigma, 3)) {
+      const r = Math.min((s - 1) / 2, Math.floor((Math.min(w, h) - 1) / 2));
+      boxBlurH(a, b, w, h, r); let t = transpose(b, w, h); const t2 = new Float32Array(w * h);
+      boxBlurH(t, t2, h, w, r); a = transpose(t2, h, w);
+    }
+    return a;
+  }
+  function percentiles(vals, mask, ps) {
+    const take = []; const n = mask ? count(mask) : vals.length; const step = Math.max(1, Math.floor(n / 200000));
+    let c = 0;
+    for (let i = 0; i < vals.length; i++) { if (mask && !mask[i]) continue; if (c++ % step === 0) take.push(vals[i]); }
+    if (!take.length) return ps.map(() => 0);
+    take.sort((x, y) => x - y);
+    return ps.map(p => take[Math.min(take.length - 1, Math.max(0, Math.round(p / 100 * (take.length - 1))))]);
+  }
+
+  // ---------- εικόνα ----------
+  async function loadImage(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (e) { throw new Error(`Δεν ανοίγει η εικόνα: ${file.name}`); }
+    const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext("2d");
+    g.drawImage(bmp, 0, 0);
+    return toFloat(g.getImageData(0, 0, bmp.width, bmp.height));
+  }
+  function toFloat(id) {
+    const n = id.width * id.height, r = new Float32Array(n), g = new Float32Array(n), b = new Float32Array(n), a = new Float32Array(n), d = id.data;
+    for (let i = 0; i < n; i++) { r[i] = d[4 * i] / 255; g[i] = d[4 * i + 1] / 255; b[i] = d[4 * i + 2] / 255; a[i] = d[4 * i + 3] / 255; }
+    return { w: id.width, h: id.height, r, g, b, a };
+  }
+  function toImageData(img) {
+    const n = img.w * img.h, id = new ImageData(img.w, img.h), d = id.data;
+    for (let i = 0; i < n; i++) {
+      d[4 * i] = img.r[i] * 255 + .5; d[4 * i + 1] = img.g[i] * 255 + .5; d[4 * i + 2] = img.b[i] * 255 + .5; d[4 * i + 3] = img.a[i] * 255 + .5;
+    }
+    return id;
+  }
+  function resizeTo(img, nw, nh) {
+    const src = new OffscreenCanvas(img.w, img.h); src.getContext("2d").putImageData(toImageData(img), 0, 0);
+    const dst = new OffscreenCanvas(nw, nh), g = dst.getContext("2d");
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    // σταδιακή σμίκρυνση για καθαρό αποτέλεσμα σε μεγάλες μειώσεις
+    let cur = src, cw = img.w, ch = img.h;
+    while (cw / 2 > nw && ch / 2 > nh) {
+      const t = new OffscreenCanvas(Math.round(cw / 2), Math.round(ch / 2)), tg = t.getContext("2d");
+      tg.imageSmoothingQuality = "high"; tg.drawImage(cur, 0, 0, t.width, t.height); cur = t; cw = t.width; ch = t.height;
+    }
+    g.drawImage(cur, 0, 0, nw, nh);
+    return toFloat(g.getImageData(0, 0, nw, nh));
+  }
+  const lum = (img) => { const n = img.w * img.h, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = img.r[i] * .299 + img.g[i] * .587 + img.b[i] * .114; return L; };
+
+  // ---------- 1. αφαίρεση φόντου (color-to-alpha από τις άκρες) ----------
+  function removeBackground(img, mode, tol = 0.12, opaque = 0.85) {
+    const { w, h } = img, n = w * h; let bg;
+    if (mode === "auto") {
+      const idx = []; for (let x = 0; x < w; x++) { idx.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { idx.push(y * w, y * w + w - 1); }
+      const med = (arr) => { const v = idx.map(i => arr[i]).sort((a, b) => a - b); return v[v.length >> 1]; };
+      bg = [med(img.r), med(img.g), med(img.b)];
+    } else if (mode === "white") bg = [1, 1, 1]; else if (mode === "black") bg = [0, 0, 0];
+    else {
+      let hx = mode.replace("#", ""); if (hx.length === 3) hx = [...hx].map(c => c + c).join("");
+      if (!/^[0-9a-f]{6}$/i.test(hx)) throw new Error(`Άγνωστο χρώμα φόντου '${mode}'`);
+      bg = [0, 2, 4].map(i => parseInt(hx.slice(i, i + 2), 16) / 255);
+    }
+    const ac = new Float32Array(n), soft = new Uint8Array(n), ch = [img.r, img.g, img.b], bins = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      let a = 0;
+      for (let c = 0; c < 3; c++) { const diff = ch[c][i] - bg[c], lim = diff > 0 ? 1 - bg[c] : bg[c]; a = Math.max(a, Math.abs(diff) / Math.max(lim, 1e-6)); }
+      ac[i] = Math.min(a, 1);
+      // «καθαρό» χρώμα (fg) του pixel → ομάδα χρώματος (12 επίπεδα ανά κανάλι)
+      let b = 0;
+      for (let c = 0; c < 3; c++) { const fg = Math.min(1, Math.max(0, bg[c] + (ch[c][i] - bg[c]) / Math.max(ac[i], 1e-6))); b = b * 12 + Math.min(11, Math.round(fg * 11)); }
+      bins[i] = b;
+    }
+    // ΣΥΜΠΑΓΗ ΧΡΩΜΑΤΑ vs FADE: κάθε ομάδα χρώματος με «πλατό» έντασης (πολλά pixels στην ίδια ένταση) = συμπαγές
+    // χρώμα → αυτή η ένταση = 100%. Αλλιώς ένα σκούρο μπλε σε λευκό (80%) θα γινόταν όλο κουκκίδες.
+    const hist = new Int32Array(1728 * 64), total = new Int32Array(1728);
+    for (let i = 0; i < n; i++) { const q = Math.min(63, Math.floor(ac[i] * 64)); total[bins[i]]++; if (q >= 10) hist[bins[i] * 64 + q]++; }
+    const denomBin = new Float32Array(1728).fill(1), minN = Math.max(50, Math.floor(0.002 * n));
+    for (let b = 0; b < 1728; b++) {
+      let pk = 0, pn = 0; for (let q = 10; q < 64; q++) if (hist[b * 64 + q] > pn) { pn = hist[b * 64 + q]; pk = q; }
+      if (pn >= minN && pn >= 0.2 * Math.max(total[b], 1)) denomBin[b] = (pk + 1) / 64;
+    }
+    const rel = new Float32Array(n);
+    for (let i = 0; i < n; i++) { rel[i] = Math.min(1, ac[i] / Math.max(denomBin[bins[i]], 1e-6)); soft[i] = rel[i] < opaque ? 1 : 0; }
+    const zone = fromEdges(soft, w, h); let zc = 0;
+    for (let i = 0; i < n; i++) {
+      if (!zone[i]) continue; zc++;
+      const an = Math.min(rel[i] / opaque, 1);
+      for (let c = 0; c < 3; c++) ch[c][i] = Math.min(1, Math.max(0, bg[c] + (ch[c][i] - bg[c]) / Math.max(an, 1e-6)));
+      img.a[i] = Math.min(img.a[i], an);
+      if (ac[i] < tol * 0.5) img.a[i] = 0;
+    }
+    log(`  φόντο: χρώμα [${bg.map(v => Math.round(v * 255)).join(", ")}], επηρεάστηκε ${(zc / n * 100).toFixed(1)}% της εικόνας`);
+  }
+
+  function knockout(img, which, start, end) {
+    const L = lum(img);
+    for (let i = 0; i < L.length; i++) {
+      const v = which === "black" ? L[i] : 1 - L[i];
+      img.a[i] *= Math.min(1, Math.max(0, (v - start) / Math.max(end - start, 1e-6)));
+    }
+  }
+
+  // ---------- halftone ----------
+  function spot(u, v, shape) {
+    const du = u - .5, dv = v - .5;
+    switch (shape) {
+      case "round": return -(Math.cos(2 * Math.PI * du) + Math.cos(2 * Math.PI * dv));
+      case "square": return Math.max(Math.abs(du), Math.abs(dv));
+      case "diamond": return Math.abs(du) + Math.abs(dv);
+      case "line": return Math.abs(dv);
+      case "cross": return Math.min(Math.abs(du), Math.abs(dv));
+    }
+    throw new Error(shape);
+  }
+  function cdfLut(shape) {
+    const N = 256, vals = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) vals[j * N + i] = spot((i + .5) / N, (j + .5) / N, shape);
+    vals.sort(); const lo = vals[0], hi = vals[vals.length - 1], B = 4096, lut = new Float32Array(B);
+    let p = 0;
+    for (let b = 0; b < B; b++) { const x = lo + (hi - lo) * b / (B - 1); while (p < vals.length && vals[p] < x) p++; lut[b] = p / vals.length; }
+    return (s) => lut[Math.max(0, Math.min(B - 1, Math.round((s - lo) / (hi - lo || 1) * (B - 1))))];
+  }
+  function halftone(a, w, h, o) {
+    const n = w * h, out = new Uint8Array(n);
+    if (o.mode === "am") {
+      const cell = o.dpi / o.lpi, ang = o.angle * Math.PI / 180, cs = Math.cos(ang), sn = Math.sin(ang);
+      const wave = { wave: "line", crosswave: "cross" }[o.shape], base = wave || o.shape, cdf = cdfLut(base);
+      const k = 2 * Math.PI / Math.max(o.waveLen, 0.5);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let xr = (x * cs + y * sn) / cell, yr = (-x * sn + y * cs) / cell;
+        if (wave) { const x0 = xr, y0 = yr; yr = y0 + o.waveAmp * Math.sin(k * x0); if (o.shape === "crosswave") xr = x0 + o.waveAmp * Math.sin(k * y0); }
+        const T = cdf(spot(xr - Math.floor(xr), yr - Math.floor(yr), base)), i = y * w + x, av = a[i];
+        out[i] = ((av > T) || av >= o.solidAbove) && !(av <= o.clearBelow) ? 1 : 0;
+      }
+      log(`  halftone AM: ${o.lpi} LPI, ${o.angle}°, σχήμα '${o.shape}', κελί ${cell.toFixed(1)}px`);
+    } else if (o.mode === "bayer") {
+      let m = [[0]]; while (m.length < 8) { const s = m.length, nm = []; for (let y = 0; y < 2 * s; y++) { nm.push([]); for (let x = 0; x < 2 * s; x++) { const q = [[0, 2], [3, 1]][y >= s ? 1 : 0][x >= s ? 1 : 0]; nm[y].push(4 * m[y % s][x % s] + q); } } m = nm; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, av = a[i]; out[i] = ((av > (m[y % 8][x % 8] + .5) / 64) || av >= o.solidAbove) && !(av <= o.clearBelow) ? 1 : 0; }
+      log("  halftone: Bayer ordered dither");
+    } else if (o.mode === "fs") {
+      const e = Float32Array.from(a);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x, old = e[i], nv = old >= .5 ? 1 : 0, err = old - nv; out[i] = nv;
+        if (x + 1 < w) e[i + 1] += err * 7 / 16;
+        if (y + 1 < h) { if (x > 0) e[i + w - 1] += err * 3 / 16; e[i + w] += err * 5 / 16; if (x + 1 < w) e[i + w + 1] += err / 16; }
+      }
+      for (let i = 0; i < n; i++) out[i] = (out[i] || a[i] >= o.solidAbove) && !(a[i] <= o.clearBelow) ? 1 : 0;
+      log("  halftone: Floyd-Steinberg");
+    } else {
+      for (let i = 0; i < n; i++) out[i] = a[i] >= .5 ? 1 : 0;
+      log("  χωρίς halftone: απλό κατώφλι 50%");
+    }
+    return out;
+  }
+
+  // ---------- λευκό underbase ----------
+  function maxFilter5(src, w, h) {
+    const t = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const xx = x + k; if (xx >= 0 && xx < w) m = Math.max(m, src[y * w + xx]); } t[y * w + x] = m; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 0; for (let k = -2; k <= 2; k++) { const yy = y + k; if (yy >= 0 && yy < h) m = Math.max(m, t[yy * w + x]); } o[y * w + x] = m; }
+    return o;
+  }
+  function shrinkDots(mask, w, h) {
+    const er1 = erode(mask, w, h, 1), { lab, n } = labels(mask, w, h), keepWhole = new Uint8Array(n + 1).fill(1);
+    keepWhole[0] = 0; for (let i = 0; i < er1.length; i++) if (er1[i]) keepWhole[lab[i]] = 0;
+    const o = new Uint8Array(mask.length); for (let i = 0; i < o.length; i++) o[i] = er1[i] | keepWhole[lab[i]];
+    return o;
+  }
+  function makeWhite(mask, w, h, chokePx, dots, cellPx, protectThin) {
+    let choked = chokePx > 0 ? erode(mask, w, h, chokePx) : mask.slice();
+    if (protectThin && chokePx >= 1) {
+      const r = Math.ceil(chokePx) + 1, opened = openM(mask, w, h, r), lost = andNot(mask, opened);
+      if (count(lost)) {
+        const d2 = sqDist(mask, w, h, 0), dt = new Float32Array(d2.length);
+        for (let i = 0; i < dt.length; i++) dt[i] = Math.sqrt(d2[i]);
+        const halfw = maxFilter5(dt, w, h), near = dilate(lost, w, h, 1);
+        for (let i = 0; i < choked.length; i++) if (mask[i] && near[i] && (dt[i] > 1.0 || halfw[i] <= 1.6)) choked[i] = 1;
+      }
+    }
+    if (dots === "none") return choked;
+    const r = Math.max(2, Math.ceil(cellPx)), holes = andNot(closeM(mask, w, h, r), mask), textured = dilate(holes, w, h, r);
+    const dw = dots === "full" ? mask : shrinkDots(mask, w, h);
+    for (let i = 0; i < choked.length; i++) if (dw[i] && textured[i]) choked[i] = 1;
+    return choked;
+  }
+  function stickerShape(mask, w, h, borderPx, dpi) {
+    let m = closeM(mask, w, h, Math.max(1, Math.round(mmPx(0.8, dpi))));
+    m = fillHoles(m, w, h);
+    const b = Math.max(1, Math.round(borderPx));
+    m = dilate(m, w, h, b);
+    return openM(closeM(m, w, h, Math.max(1, Math.round(b / 3))), w, h, Math.max(1, Math.round(b / 3)));
+  }
+  function checkThin(img, mask, o) {
+    const { w, h } = img, n = w * h, solid = new Uint8Array(n);
+    for (let i = 0; i < n; i++) solid[i] = mask[i] && img.a[i] >= o.solidAbove ? 1 : 0;
+    const total = count(solid); if (!total) return null;
+    const thinner = (mm) => { const d = Math.max(3, Math.round(mmPx(mm, o.dpi)) | 1); return andNot(solid, openM(solid, w, h, (d - 1) / 2)); };
+    const risky = thinner(0.5), thin = andNot(thinner(1.0), risky);
+    const pr = count(risky) / total * 100, pt = count(thin) / total * 100;
+    log(`  έλεγχος λεπτών γραμμών: < 0.5 mm: ${pr.toFixed(1)}%, 0.5-1 mm: ${pt.toFixed(1)}% του σχεδίου` +
+        (pr >= .5 ? "  ⚠ υπάρχουν γραμμές/γράμματα που μπορεί να μη βγουν - δες «Έλεγχος γραμμών»" : ""));
+    const c = new OffscreenCanvas(w, h), id = new ImageData(w, h), d = id.data, L = lum(img);
+    for (let i = 0; i < n; i++) {
+      let r, g, b;
+      if (risky[i]) [r, g, b] = [230, 0, 0]; else if (thin[i]) [r, g, b] = [255, 153, 0];
+      else if (!mask[i]) [r, g, b] = [255, 255, 255];
+      else { const a = img.a[i], v = ((L[i] * a + (1 - a)) * .6 + .4) * 255; r = g = b = v; }
+      d[4 * i] = r; d[4 * i + 1] = g; d[4 * i + 2] = b; d[4 * i + 3] = 255;
+    }
+    c.getContext("2d").putImageData(id, 0, 0); return c;
+  }
+
+  // ---------- χάρτης ύψους ----------
+  function makeDepth(img, mask, o) {
+    const { w, h } = img, n = w * h, L = lum(img); let d = new Float32Array(n);
+    const norm = (src, lo_p, hi_p) => { const [lo, hi] = percentiles(src, mask, [lo_p, hi_p]); const o2 = new Float32Array(n); for (let i = 0; i < n; i++) o2[i] = Math.min(1, Math.max(0, (src[i] - lo) / Math.max(hi - lo, 1e-6))); return o2; };
+    if (o.from === "bright" || o.from === "dark") { d = norm(L, 3, 97); if (o.from === "dark") for (let i = 0; i < n; i++) d[i] = 1 - d[i]; }
+    else if (o.from === "detail") {
+      const bl = gauss(L, w, h, Math.max(mmPx(o.detailMm, o.dpi), 1)), hp = new Float32Array(n);
+      for (let i = 0; i < n; i++) hp[i] = L[i] - bl[i];
+      d = norm(hp, 50, 97); for (let i = 0; i < n; i++) d[i] = Math.pow(d[i], 0.6);
+    } else {
+      const sm = gauss(L, w, h, Math.max(mmPx(0.1, o.dpi), 0.5)), g = new Float32Array(n);
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x, p = (dx, dy) => sm[i + dy * w + dx];
+        const gx = (p(1, -1) + 2 * p(1, 0) + p(1, 1)) - (p(-1, -1) + 2 * p(-1, 0) + p(-1, 1));
+        const gy = (p(-1, 1) + 2 * p(0, 1) + p(1, 1)) - (p(-1, -1) + 2 * p(0, -1) + p(1, -1));
+        g[i] = Math.hypot(gx, gy);
+      }
+      d = norm(g, 60, 97); for (let i = 0; i < n; i++) d[i] = Math.pow(d[i], 0.6);
+    }
+    if (o.invert) for (let i = 0; i < n; i++) d[i] = 1 - d[i];
+    const s = mmPx(o.blurMm, o.dpi); if (s > 0.3) d = gauss(d, w, h, s);
+    for (let i = 0; i < n; i++) d[i] = Math.min(1, Math.max(0, d[i]));
+    if (o.from === "detail" || o.from === "edges") { const [p] = percentiles(d, mask, [99.5]); for (let i = 0; i < n; i++) d[i] = Math.min(1, d[i] / Math.max(p, 1e-6)); }
+    const cut = Math.min(.95, Math.max(0, o.cut / 100));
+    for (let i = 0; i < n; i++) { let v = d[i]; if (cut > 0) v = Math.min(1, Math.max(0, (v - cut) / (1 - cut))); d[i] = mask[i] ? v : 0; }
+    return d;
+  }
+
+  // ---------- προεπισκοπήσεις ----------
+  function canvasFrom(w, h, fill) { const c = new OffscreenCanvas(w, h), id = new ImageData(w, h); fill(id.data); c.getContext("2d").putImageData(id, 0, 0); return c; }
+  function previewOn(rgb, alpha, w, h, bg) {
+    return canvasFrom(w, h, d => { for (let i = 0; i < w * h; i++) { const a = alpha[i]; for (let c = 0; c < 3; c++) d[4 * i + c] = rgb[3 * i + c] * a + bg[c] * (1 - a); d[4 * i + 3] = 255; } });
+  }
+  function reliefPreview(rgb, mask, q, w, h, dpi) {
+    const zs = mmPx(0.6, dpi);
+    return canvasFrom(w, h, d => {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!mask[i]) { d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = 255; continue; }
+        const gx = ((x < w - 1 ? q[i + 1] : q[i]) - (x > 0 ? q[i - 1] : q[i])) / 2 * zs, gy = ((y < h - 1 ? q[i + w] : q[i]) - (y > 0 ? q[i - w] : q[i])) / 2 * zs;
+        const sh = Math.min(1.4, Math.max(.35, .75 + (-gx - gy) * .35)), gl = Math.min(.12, q[i] * .12) * 255;
+        for (let c = 0; c < 3; c++) d[4 * i + c] = Math.min(255, rgb[3 * i + c] * sh + gl); d[4 * i + 3] = 255;
+      }
+    });
+  }
+
+  /* ----------------------------- PDF για Flexi ----------------------------- */
+  const te = new TextEncoder();
+  async function deflate(u8) {
+    const cs = new CompressionStream("deflate"), wr = cs.writable.getWriter();
+    wr.write(u8); wr.close();
+    return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  }
+  const pdfName = (s) => "/" + [...String(s)].map(ch => /^[A-Za-z0-9\-_.]$/.test(ch) ? ch : [...te.encode(ch)].map(b => "#" + b.toString(16).toUpperCase().padStart(2, "0")).join("")).join("");
+  const pdfText = (s) => [...String(s)].map(ch => { const c = ch.charCodeAt(0); return c >= 32 && c < 127 && !"()\\".includes(ch) ? ch : "_"; }).join("");
+  function packBits(m, w, h) {
+    const rb = Math.ceil(w / 8), o = new Uint8Array(rb * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) o[y * rb + (x >> 3)] |= 0x80 >> (x & 7);
+    return o;
+  }
+  const WHITE_PREVIEW = [.6, 0, 0, 0], VARNISH_PREVIEW = [0, 0, .6, 0];
+
+  /* pages: [[layer,...],...]  layer = {kind:"color", rgb:Uint8(w*h*3), mask, label}
+                                     | {kind:"spot", name, tint, mask | gray(Uint8 0..255), label, preview} */
+  async function writePdf(pages, w, h, dpi) {
+    const W = (w / dpi * 72).toFixed(4), H = (h / dpi * 72).toFixed(4), objs = [];
+    const add = (b) => { objs.push(b); return objs.length; }, set = (n, b) => { objs[n - 1] = b; };
+    const stream = async (dict, data) => { const c = await deflate(data); return [te.encode(`<< ${dict} /Filter /FlateDecode /Length ${c.length} >>\nstream\n`), c, te.encode("\nendstream")]; };
+    const catalog = add(""), pagesObj = add(""), gsOp = add("<< /Type /ExtGState /OP true /op true /OPM 1 >>");
+    const csCache = {}, ocgs = [], kids = [];
+    for (const page of pages) {
+      const xo = {}, csd = {}, props = {}, content = [];
+      for (let li = 0; li < page.length; li++) {
+        const L = page[li], key = "L" + li;
+        const ocg = add(`<< /Type /OCG /Name (${pdfText(L.label)}) >>`); ocgs.push(ocg); props["oc" + key] = ocg;
+        if (L.kind === "color") {
+          const sm = add(await stream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceGray /BitsPerComponent 8`, L.mask.map(v => v ? 255 : 0)));
+          const rgb = L.rgb.slice(); for (let i = 0; i < w * h; i++) if (!L.mask[i]) { rgb[3 * i] = rgb[3 * i + 1] = rgb[3 * i + 2] = 255; }
+          xo["Im" + key] = add(await stream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${sm} 0 R`, rgb));
+          content.push(`/OC /oc${key} BDC q ${W} 0 0 ${H} 0 0 cm /Im${key} Do Q EMC`);
+        } else {
+          if (!csCache[L.name]) {
+            const fn = add(`<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${L.preview.map(v => v.toFixed(3)).join(" ")}] /N 1 >>`);
+            csCache[L.name] = add(`[/Separation ${pdfName(L.name)} /DeviceCMYK ${fn} 0 R]`);
+          }
+          const cs = csCache[L.name];
+          if (L.gray) {
+            // /Mask [0 0]: τα 0% δεν ζωγραφίζονται (αλλιώς καλύπτει όλο το ορθογώνιο)
+            xo["Im" + key] = add(await stream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace ${cs} 0 R /BitsPerComponent 8 /Mask [0 0]`, L.gray));
+            content.push(`/OC /oc${key} BDC q /GSop gs ${W} 0 0 ${H} 0 0 cm /Im${key} Do Q EMC`);
+          } else {
+            csd["CS" + key] = cs;
+            xo["Im" + key] = add(await stream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ImageMask true /BitsPerComponent 1 /Decode [1 0]`, packBits(L.mask, w, h)));
+            content.push(`/OC /oc${key} BDC q /GSop gs /CS${key} cs ${(L.tint ?? 1).toFixed(4)} scn ${W} 0 0 ${H} 0 0 cm /Im${key} Do Q EMC`);
+          }
+        }
+      }
+      const cobj = add(await stream("", te.encode(content.join("\n"))));
+      const dict = (m) => "<< " + Object.entries(m).map(([k, v]) => `/${k} ${v} 0 R`).join(" ") + " >>";
+      const res = `<< /XObject ${dict(xo)} /ExtGState << /GSop ${gsOp} 0 R >> /Properties ${dict(props)}` + (Object.keys(csd).length ? ` /ColorSpace ${dict(csd)}` : "") + " >>";
+      kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${W} ${H}] /TrimBox [0 0 ${W} ${H}] /Resources ${res} /Contents ${cobj} 0 R >>`));
+    }
+    set(pagesObj, `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`);
+    const refs = ocgs.map(o => o + " 0 R").join(" ");
+    set(catalog, `<< /Type /Catalog /Pages ${pagesObj} 0 R /OCProperties << /OCGs [${refs}] /D << /Order [${refs}] /ON [${refs}] >> >> >>`);
+    const parts = [te.encode("%PDF-1.6\n"), new Uint8Array([37, 0xe2, 0xe3, 0xcf, 0xd3, 10])], offs = []; let len = parts[0].length + parts[1].length;
+    objs.forEach((b, i) => {
+      offs.push(len);
+      const chunk = [te.encode(`${i + 1} 0 obj\n`), ...(typeof b === "string" ? [te.encode(b)] : b), te.encode("\nendobj\n")];
+      for (const c of chunk) { parts.push(c); len += c.length; }
+    });
+    let xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+    xref += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${len}\n%%EOF\n`;
+    parts.push(te.encode(xref));
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  /* ----------------------------- όλη η δουλειά για μία εικόνα ----------------------------- */
+  async function prepare(file, o, size) {
+    const img = await loadImage(file);
+    if (o.removeBg) removeBackground(img, o.removeBg);
+    let out;
+    if (size) out = resizeTo(img, size[0], size[1]);
+    else if (o.widthCm || o.heightCm) {
+      const nw = o.widthCm ? Math.round(o.widthCm / 2.54 * o.dpi) : Math.round(img.w * (o.heightCm / 2.54 * o.dpi) / img.h);
+      const nh = o.widthCm ? Math.round(img.h * nw / img.w) : Math.round(o.heightCm / 2.54 * o.dpi);
+      const eff = img.w / (nw / o.dpi);
+      if (eff < 150) log(`  ⚠ χαμηλή ανάλυση: ~${eff.toFixed(0)} DPI στο τελικό μέγεθος (καλό: 200-300). Θα φαίνεται θολή - βρες μεγαλύτερο αρχείο ή μίκρυνε το μέγεθος`);
+      out = resizeTo(img, nw, nh);
+      log(`  μέγεθος: ${nw}x${nh}px = ${(nw / o.dpi * 2.54).toFixed(1)}x${(nh / o.dpi * 2.54).toFixed(1)} cm @ ${o.dpi} DPI`);
+    } else { out = img; log(`  μέγεθος: ${img.w}x${img.h}px = ${(img.w / o.dpi * 2.54).toFixed(1)}x${(img.h / o.dpi * 2.54).toFixed(1)} cm (χωρίς αλλαγή)`); }
+    if (o.knockout) knockout(out, o.knockout, .08, .35);
+    await tick();
+    let mask = halftone(out.a, out.w, out.h, o);
+    const minArea = Math.floor(Math.PI * (mmPx(o.minDotMm, o.dpi) / 2) ** 2);
+    mask = removeSpecks(mask, out.w, out.h, minArea);
+    return { img: out, mask, minArea };
+  }
+
+  async function run(file, opt, backFile) {
+    const o = Object.assign({}, opt);
+    if (!o.lpi) o.lpi = o.uv ? 55 : 35;
+    if (!o.minDotMm && o.minDotMm !== 0) o.minDotMm = o.uv ? 0.2 : 0.25;
+    o.whiteName = (o.whiteName || "").trim(); o.varnishName = (o.varnishName || "").trim();
+    if (!o.whiteName || !o.varnishName) throw new Error("Τα ονόματα spot δεν μπορεί να είναι κενά");
+    if (o.whiteName === o.varnishName) throw new Error("Λευκό και βερνίκι δεν μπορούν να έχουν το ίδιο όνομα spot");
+    for (const nm of [o.whiteName, o.varnishName]) if (/\s/.test(nm)) log(`  ⚠ το όνομα spot '${nm}' έχει κενό: πρέπει να είναι ίδιο με του Flexi ή να αντιστοιχιστεί`);
+    if (o.doubleSided && o.emboss) throw new Error("Η διπλή όψη δεν συνδυάζεται με ανάγλυφο");
+    if (o.doubleSided && o.noWhite) throw new Error("Η διπλή όψη χρειάζεται λευκό");
+    if (o.emboss && o.heightMm) {
+      o.levels = Math.max(1, Math.round(o.heightMm * 1000 / o.layerUm));
+      log(`  ύψος ${o.heightMm} mm / ${o.layerUm} µm ανά πέρασμα → ${o.levels} περάσματα`);
+      if (o.heightMm > 1.5) log("  ⚠ πάνω από ~1.5 mm το ανάγλυφο κινδυνεύει να ραγίσει/ξεκολλήσει και να ακουμπήσει η κεφαλή");
+    }
+    const base = file.name.replace(/\.[^.]+$/, "");
+    log(`► ${file.name}`);
+    const { img, mask, minArea } = await prepare(file, o);
+    const { w, h } = img, n = w * h, previews = {};
+    await tick();
+    const thinC = checkThin(img, mask, o); if (thinC) previews["Έλεγχος λεπτών γραμμών"] = thinC;
+    const rgb = new Uint8Array(n * 3);
+    for (let i = 0; i < n; i++) if (mask[i]) { rgb[3 * i] = img.r[i] * 255 + .5; rgb[3 * i + 1] = img.g[i] * 255 + .5; rgb[3 * i + 2] = img.b[i] * 255 + .5; }
+    const chokePx = mmPx(o.chokeMm, o.dpi), cellPx = o.mode === "am" ? o.dpi / o.lpi : 3;
+    let white = makeWhite(mask, w, h, chokePx, "shrink", cellPx, o.protectThin);
+    log(`  λευκό underbase: choke ${o.chokeMm}mm = ${chokePx.toFixed(1)}px`);
+    let vmask = mask, shape = null;
+    if (o.borderMm > 0) { await tick(); shape = stickerShape(mask, w, h, mmPx(o.borderMm, o.dpi), o.dpi); white = shape; vmask = shape; log(`  περίγραμμα αυτοκόλλητου: ${o.borderMm} mm λευκό`); }
+
+    let layout = o.layout, pre = [], extra = [], whiteGray = null, varnishGray = null;
+    let useVarnish = o.uv || o.varnish;
+    if (o.doubleSided) {
+      if (layout === "single") { log("  ℹ διπλή όψη: πίσω και μπροστά χρώμα δεν χωράνε σε μία σελίδα → βγαίνει σε σελίδες"); layout = "pages"; }
+      let bImg = img, bMask = mask;
+      if (backFile) { log(`  πίσω όψη: ${backFile.name}`); const b = await prepare(backFile, o, [w, h]); bImg = b.img; bMask = b.mask; }
+      const bRgb = new Uint8Array(n * 3), bm = new Uint8Array(n), prevRgb = new Uint8Array(n * 3);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const s = y * w + x, d = y * w + (w - 1 - x);           // καθρέφτης οριζόντια
+        if (bMask[s]) { const v = [bImg.r[s], bImg.g[s], bImg.b[s]].map(c => c * 255 + .5); bRgb.set(v, 3 * d); prevRgb.set(v, 3 * s); bm[d] = 1; }
+      }
+      previews["Πίσω όψη"] = previewOn(prevRgb, Float32Array.from(bMask), w, h, [255, 255, 255]);
+      const union = or(mask, bm), blocker = shape || makeWhite(union, w, h, chokePx, "shrink", cellPx, o.protectThin);
+      pre.push({ kind: "color", rgb: bRgb, mask: bm, label: "Color back (mirrored)" });
+      for (let k = 1; k <= Math.max(1, o.whitePasses); k++) pre.push({ kind: "spot", name: o.whiteName, mask: blocker, label: `White blocker ${k}`, preview: WHITE_PREVIEW });
+      if (!shape) vmask = union;
+      white = null;
+      log(`  διπλής όψης: πίσω χρώμα (καθρέφτης) → ${Math.max(1, o.whitePasses)}× λευκό → μπροστά χρώμα`);
+    }
+    const whiteFull = white;
+
+    if (o.emboss) {
+      await tick();
+      const whiteInk = o.embossInk === "white";
+      const depth = makeDepth(img, mask, { from: o.embossFrom, detailMm: 1.5, blurMm: .3, invert: o.invert, cut: o.cut, dpi: o.dpi });
+      const L = Math.max(1, o.levels), q = new Float32Array(n);
+      for (let i = 0; i < n; i++) q[i] = Math.ceil(depth[i] * L) / L;
+      const reliefMask = whiteInk ? (shape || erode(mask, w, h, chokePx)) : mask;
+      if (layout === "single") {
+        const g = new Uint8Array(n);
+        for (let i = 0; i < n; i++) if (reliefMask[i]) g[i] = Math.max(1, Math.round(Math.max(q[i], 1 / L) * 255));
+        if (whiteInk) { whiteGray = g; white = null; useVarnish = o.uv || o.varnish || o.seal; }
+        else { varnishGray = g; useVarnish = false; }
+        const nm = whiteInk ? o.whiteName : o.varnishName;
+        log(`  μία σελίδα: ανάγλυφο ως απόχρωση του ${nm}: 100% = ${L} περάσματα, ${(100 / L).toFixed(0)}% = 1 πέρασμα → στο Flexi βάλε το ${nm} να τυπώνει ${L} φορές`);
+      } else {
+        const slopePx = mmPx(o.slopeMm, o.dpi), cover = [];
+        for (let k = 1; k <= L; k++) {
+          let m = k === 1 ? reliefMask.slice() : reliefMask.map((v, i) => v && depth[i] > (k - 1) / L + 1e-6 ? 1 : 0);
+          if (slopePx > 0 && k > 1) m = erode(m, w, h, slopePx * (k - 1));
+          m = removeSpecks(m, w, h, Math.max(4, minArea));
+          (whiteInk ? pre : extra).push({ kind: "spot", name: whiteInk ? o.whiteName : o.varnishName, mask: m, label: `${whiteInk ? "White" : "Varnish"} pass ${k}`, preview: whiteInk ? WHITE_PREVIEW : VARNISH_PREVIEW });
+          cover.push(count(m));
+          if (k % 3 === 0) await tick();
+        }
+        const tot = Math.max(1, count(reliefMask));
+        log(`  ανάγλυφο: μέγιστο ύψος ≈ ${(L * o.layerUm / 1000).toFixed(2)} mm (${L} × ${o.layerUm} µm) · κάλυψη ανά πέρασμα: ` + cover.map(c => (c / tot * 100).toFixed(c / tot < .01 ? 1 : 0) + "%").join(", "));
+        if (whiteInk) { white = null; if (o.seal) useVarnish = true; }
+        else { useVarnish = false; if (o.seal) extra.push({ kind: "spot", name: o.varnishName, mask: vmask, label: "Varnish seal", preview: VARNISH_PREVIEW }); }
+      }
+      previews["Ανάγλυφο"] = reliefPreview(rgb, mask, q, w, h, o.dpi);
+    }
+    if (o.whitePasses > 1 && !o.doubleSided && !o.noWhite && whiteFull) {
+      if (layout === "single") log(`  ℹ μία σελίδα: τα ${o.whitePasses} περάσματα λευκού τα ρυθμίζεις στο Flexi (ή διάλεξε «πολλές σελίδες»)`);
+      else for (let k = o.whitePasses - 1; k >= 1; k--) pre.unshift({ kind: "spot", name: o.whiteName, mask: whiteFull, label: `White opacity ${k}`, preview: WHITE_PREVIEW });
+    }
+    let vPage = o.varnishPage === "auto" ? ((o.emboss || o.doubleSided) ? "separate" : "same") : o.varnishPage;
+    if (layout === "single") vPage = "same";
+    const tint = Math.min(1, Math.max(0, o.varnishTint / 100));
+    if (useVarnish && !varnishGray && vPage === "separate") { extra.push({ kind: "spot", name: o.varnishName, mask: vmask, tint, label: "Varnish", preview: VARNISH_PREVIEW }); useVarnish = false; }
+
+    const main = [{ kind: "color", rgb, mask, label: "Color" }];
+    if (!o.noWhite && whiteGray) main.push({ kind: "spot", name: o.whiteName, gray: whiteGray, label: "White relief", preview: WHITE_PREVIEW });
+    else if (!o.noWhite && white) main.push({ kind: "spot", name: o.whiteName, mask: white, label: "White", preview: WHITE_PREVIEW });
+    if (varnishGray) main.push({ kind: "spot", name: o.varnishName, gray: varnishGray, label: "Varnish relief", preview: VARNISH_PREVIEW });
+    else if (useVarnish) main.push({ kind: "spot", name: o.varnishName, mask: vmask, tint, label: "Varnish", preview: VARNISH_PREVIEW });
+    await tick();
+    const pages = [...pre.map(l => [l]), main, ...extra.map(l => [l])];
+    const pdf = await writePdf(pages, w, h, o.dpi);
+    log(`  PDF Flexi (${pages.length === 1 ? "1 σελίδα" : pages.length + " σελίδες"}): ` + main.map(l => l.label).join(" + ") +
+        (pre.length ? ` · ${pre.length} σελίδες πριν` : "") + (extra.length ? ` · ${extra.length} σελίδες μετά` : ""));
+    const spots = [o.noWhite ? null : `${o.whiteName} → Λευκό`, (useVarnish || varnishGray || extra.length) ? `${o.varnishName} → Βερνίκι` : null].filter(Boolean);
+    log(`  ☐ Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint» · τσέκαρε «Use Printer Spot Colors» (${spots.join(", ")}) · color mode π.χ. CMYKWV`);
+    // προεπισκόπηση σε λευκό (με περίγραμμα αυτοκόλλητου)
+    const alpha = new Float32Array(n), prgb = rgb.slice();
+    for (let i = 0; i < n; i++) { alpha[i] = shape ? shape[i] : mask[i]; if (shape && shape[i] && !mask[i]) prgb[3 * i] = prgb[3 * i + 1] = prgb[3 * i + 2] = 255; }
+    previews["Σε λευκό φόντο"] = previewOn(prgb, alpha, w, h, [255, 255, 255]);
+    previews["Σε μαύρο φόντο"] = previewOn(prgb, alpha, w, h, [0, 0, 0]);
+    log(`✔ έτοιμο: ${base}_flexi.pdf`);
+    return { name: `${base}_flexi.pdf`, pdf, previews };
+  }
+
+  /* ----------------------------- βαθμονόμηση ----------------------------- */
+  async function calibration(o) {
+    const dpi = o.dpi, N = Math.max(1, o.steps), mm = (v) => Math.round(v / 25.4 * dpi);
+    const sq = mm(15), gap = mm(6), margin = mm(8), labelH = mm(6), perRow = 5, rows = Math.ceil(N / perRow);
+    const lineW = [0.2, 0.3, 0.4, 0.5, 0.7, 1.0, 1.5], lineLen = mm(25), lineGap = mm(8);
+    const gridW = Math.min(N, perRow) * sq + (Math.min(N, perRow) - 1) * gap, linesW = lineW.reduce((s, v) => s + Math.max(1, mm(v)), 0) + lineGap * (lineW.length - 1);
+    const W = 2 * margin + Math.max(gridW, linesW), titleH = mm(10), gridH = rows * (sq + labelH + gap), H = margin + titleH + gridH + lineLen + labelH + mm(4) + margin;
+    const height = new Uint8Array(W * H), lc = new OffscreenCanvas(W, H), g = lc.getContext("2d");
+    g.fillStyle = "#000"; g.textBaseline = "top";
+    const ink = o.ink === "white" ? o.whiteName : o.varnishName;
+    g.font = `bold ${mm(4.5)}px Arial`; g.fillText(`Relief test - ${ink} - ${N} steps - 15mm`, margin, margin);
+    g.font = `bold ${mm(3.5)}px Arial`;
+    const y0 = margin + titleH;
+    for (let k = 1; k <= N; k++) {
+      const r = Math.floor((k - 1) / perRow), c = (k - 1) % perRow, x = margin + c * (sq + gap), y = y0 + r * (sq + labelH + gap);
+      for (let yy = y; yy < y + sq; yy++) height.fill(k, yy * W + x, yy * W + x + sq);
+      g.fillText(`${k}x`, x, y + sq + mm(1));
+    }
+    let x = margin; const ly = y0 + gridH;
+    for (const v of lineW) { const lw = Math.max(1, mm(v)); for (let yy = ly; yy < ly + lineLen; yy++) height.fill(N, yy * W + x, yy * W + x + lw); g.fillText(String(v), x, ly + lineLen + mm(1)); x += lw + lineGap; }
+    const tdat = g.getImageData(0, 0, W, H).data, labels_ = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) labels_[i] = tdat[4 * i + 3] > 127 ? 1 : 0;
+    const rgb = new Uint8Array(W * H * 3);
+    let pages;
+    if (o.layout === "single") {
+      const gray = new Uint8Array(W * H);
+      for (let i = 0; i < W * H; i++) gray[i] = Math.round(height[i] / N * 255) || (o.ink === "white" && labels_[i] ? Math.round(255 / N) : 0);
+      const main = [{ kind: "color", rgb, mask: labels_, label: "Color" }];
+      if (o.ink === "white") main.push({ kind: "spot", name: o.whiteName, gray, label: "White relief", preview: WHITE_PREVIEW });
+      else main.push({ kind: "spot", name: o.whiteName, mask: labels_, label: "White", preview: WHITE_PREVIEW }, { kind: "spot", name: o.varnishName, gray, label: "Varnish relief", preview: VARNISH_PREVIEW });
+      pages = [main];
+    } else {
+      const passes = []; for (let k = 1; k <= N; k++) passes.push([{ kind: "spot", name: ink, mask: height.map(v => v >= k ? 1 : 0), label: `${ink} pass ${k}`, preview: o.ink === "white" ? WHITE_PREVIEW : VARNISH_PREVIEW }]);
+      const main = [[{ kind: "color", rgb, mask: labels_, label: "Color" }, { kind: "spot", name: o.whiteName, mask: labels_, label: "White", preview: WHITE_PREVIEW }]];
+      pages = o.ink === "white" ? [...passes, ...main] : [...main, ...passes];
+    }
+    const pdf = await writePdf(pages, W, H, dpi);
+    const prev = canvasFrom(W, H, d => { for (let i = 0; i < W * H; i++) { const v = labels_[i] ? 0 : 255 - height[i] * Math.floor(200 / N); d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = v; d[4 * i + 3] = 255; } });
+    log(`✔ PDF δοκιμής: ${(W / dpi * 25.4).toFixed(0)} x ${(H / dpi * 25.4).toFixed(0)} mm, ${o.layout === "single" ? `1 σελίδα, απόχρωση k/${N} (${(100 / N).toFixed(0)}% = 1 πέρασμα): στο Flexi βάλε το ${ink} να τυπώνει ${N} φορές` : `${pages.length} σελίδες`}`);
+    log(`  Μέτρα το τετράγωνο ${N}x, αφαίρεσε το υπόστρωμα, διαίρεσε με ${N} → «Πάχος περάσματος (µm)»`);
+    return { name: `relief_test_${o.ink}_${N}steps.pdf`, pdf, previews: { "Δοκιμή": prev } };
+  }
+
+  return { run, calibration, setLog: (f) => { logFn = f; } };
+})();
+
+/* =====================================================================================
+   ΠΕΡΙΒΑΛΛΟΝ ΧΡΗΣΤΗ
+   ===================================================================================== */
+const MODES = [
+  ["dtf", "DTF ρούχα (halftone)", "Εκτυπωτής DTF ρούχων: κουκκίδες στα fades, λευκό με choke. Χωρίς ανάγλυφο, βερνίκι και διπλή όψη.",
+    { uv: false, removeBg: "auto", widthCm: 28, borderMm: 0, varnish: false, emboss: "", doubleSided: false, layout: "single", lpi: 35, whitePasses: 1, seal: false }],
+  ["sticker", "Αυτοκόλλητο UV DTF", "Λευκό → χρώμα → βερνίκι, λευκό περίγραμμα, χωρίς φόντο.",
+    { uv: true, removeBg: "auto", widthCm: 8, borderMm: 3, varnish: true, emboss: "", doubleSided: false, layout: "single", whitePasses: 1 }],
+  ["sticker_relief", "Αυτοκόλλητο με ανάγλυφο", "Λευκό για ύψος → χρώμα → βερνίκι. Κάνε πρώτα δοκιμή: το film δεν αγαπάει πολύ ύψος.",
+    { uv: true, removeBg: "auto", widthCm: 8, borderMm: 3, varnish: true, emboss: "passes", levels: 6, embossInk: "white", embossFrom: "bright", seal: true, doubleSided: false, layout: "single", whitePasses: 1 }],
+  ["photo_relief", "Φωτογραφία με ανάγλυφο (τραπέζι)", "Ξύλο, plexi, πλακάκι. Ύψος από τις λεπτομέρειες της φωτογραφίας.",
+    { uv: false, removeBg: "", widthCm: 20, borderMm: 0, varnish: false, emboss: "passes", levels: 8, embossInk: "white", embossFrom: "detail", seal: true, doubleSided: false, layout: "single", whitePasses: 1 }],
+  ["double", "Διπλής όψης (διάφανα)", "Χρώμα πίσω (καθρέφτης) → λευκό → χρώμα μπροστά → βερνίκι. Γυαλί, ακρυλικό.",
+    { uv: true, removeBg: "auto", widthCm: 8, borderMm: 3, varnish: true, emboss: "", doubleSided: true, layout: "pages", whitePasses: 2 }],
+  ["calib", "Βαθμονόμηση ύψους", "PDF δοκιμής: τετράγωνα 1×…N× περάσματα. Μέτρα το ύψος → µm ανά πέρασμα.", {}],
+];
+const DEFAULTS = {
+  mode_key: "sticker", widthCm: 8, heightCm: "", removeBg: "auto", uv: true, borderMm: 3, whitePasses: 1, knockout: "",
+  chokeMm: 0.15, protectThin: true, noWhite: false, varnish: true, varnishTint: 100, varnishPage: "auto",
+  emboss: "", levels: 6, heightMm: "", layerUm: 20, embossFrom: "bright", embossInk: "white", seal: true, slopeMm: 0, cut: 0, invert: false,
+  doubleSided: false, mode: "am", shape: "round", lpi: "", angle: 22.5, minDotMm: "", waveAmp: 0.35, waveLen: 4,
+  whiteName: "White", varnishName: "RDG_GLOSS", dpi: 300, layout: "single", steps: 10, ink: "white",
+};
+const UV_ONLY = ["borderMm", "whitePasses", "uv", "varnish", "varnishTint", "varnishPage", "varnishName", "layout"];
+const SPOT_PRESETS = [["RDG_WHITE / RDG_GLOSS (σύστημα Roland)", "RDG_WHITE", "RDG_GLOSS"], ["White / RDG_GLOSS", "White", "RDG_GLOSS"], ["Spot1 / Spot2", "Spot1", "Spot2"], ["White / Varnish", "White", "Varnish"]];
+const SEL = {
+  removeBg: [["", "Όχι (κράτα όλη την εικόνα)"], ["auto", "Αυτόματα (χρώμα από τις άκρες)"], ["white", "Λευκό φόντο"], ["black", "Μαύρο φόντο"]],
+  knockout: [["", "Όχι"], ["black", "Το μαύρο γίνεται διάφανο"], ["white", "Το λευκό γίνεται διάφανο"]],
+  varnishPage: [["auto", "Αυτόματα"], ["same", "Στην ίδια σελίδα με το χρώμα"], ["separate", "Σε δική του σελίδα μετά"]],
+  emboss: [["", "Χωρίς ανάγλυφο"], ["passes", "Ναι (πραγματικό ύψος)"]],
+  embossFrom: [["bright", "Ανοιχτό = ψηλό"], ["dark", "Σκούρο = ψηλό"], ["detail", "Λεπτομέρειες/υφή (φωτογραφίες)"], ["edges", "Μόνο περιγράμματα"]],
+  embossInk: [["white", "Λευκό κάτω από το χρώμα (φθηνότερο)"], ["varnish", "Βερνίκι πάνω από το χρώμα"]],
+  mode: [["am", "Κουκκίδες (AM) - προτείνεται"], ["fs", "Dithering Floyd-Steinberg"], ["bayer", "Dithering Bayer"], ["threshold", "Χωρίς halftone"]],
+  shape: [["round", "Στρογγυλές κουκκίδες"], ["square", "Τετράγωνες"], ["diamond", "Ρόμβοι"], ["line", "Γραμμές"], ["cross", "Σταυρωτές γραμμές"], ["wave", "Κύματα"], ["crosswave", "Σταυρωτά κύματα"]],
+  layout: [["single", "Μία σελίδα με layers (όπως CorelDRAW)"], ["pages", "Πολλές σελίδες (μία ανά πέρασμα)"]],
+  ink: [["white", "Λευκό"], ["varnish", "Βερνίκι"]],
+};
+const GROUPS = [
+  ["Βασικά", true, [
+    ["widthCm", "Πλάτος εκτύπωσης (cm)", "num", "Άδειο = μέγεθος αρχείου (ή βάλε ύψος)"], ["heightCm", "ή ύψος (cm)", "num"],
+    ["removeBg", "Αφαίρεση φόντου", "sel", "Για φωτογραφίες: Όχι"], ["borderMm", "Λευκό περίγραμμα (mm)", "num", "Αυτοκόλλητα: 3-5 mm, 0 = χωρίς"],
+    ["whitePasses", "Περάσματα λευκού", "num", "2-3 = πιο αδιαφανές (σε μία σελίδα ρυθμίζεται στο Flexi)"],
+    ["uv", "UV DTF (αυτοκόλλητο)", "chk", "Ψιλότερο halftone (55 LPI), μικρότερες κουκκίδες"], ["knockout", "Knockout (ρούχα)", "sel"]]],
+  ["Λευκό & βερνίκι", false, [
+    ["chokeMm", "Choke λευκού (mm)", "num", "0.15 προτείνεται"], ["protectThin", "Λεπτές γραμμές", "chk", "Κράτα λευκό κάτω από λεπτές γραμμές/μικρά γράμματα"],
+    ["noWhite", "Χωρίς λευκό", "chk", "Μόνο σε λευκή επιφάνεια"], ["varnish", "Βερνίκι", "chk", "Σε όλο το σχέδιο"],
+    ["varnishTint", "Ένταση βερνικιού (%)", "num"], ["varnishPage", "Σελίδα βερνικιού", "sel"]]],
+  ["Ανάγλυφο", false, [
+    ["emboss", "Ανάγλυφο", "sel"], ["levels", "Περάσματα", "num"], ["heightMm", "ή μέγιστο ύψος (mm)", "num", "Περάσματα = ύψος ÷ πάχος. Πάνω από ~1.5 mm κίνδυνος"],
+    ["layerUm", "Πάχος περάσματος (µm)", "num", "Μέτρησέ το με τη Βαθμονόμηση"], ["embossFrom", "Από πού το ύψος", "sel"], ["embossInk", "Μελάνι ανάγλυφου", "sel"],
+    ["seal", "Σφράγισμα", "chk", "Βερνίκι παντού στο τέλος"], ["slopeMm", "Πλαγιές (mm)", "num", "Πολλές σελίδες: ομαλές πλαγιές (0.05-0.15)"],
+    ["cut", "Επίπεδο κάτω από (%)", "num", "Γλιτώνει μελάνι (10-20)"], ["invert", "Αντιστροφή", "chk"]]],
+  ["Διπλής όψης", false, [["doubleSided", "Διπλής όψης", "chk"], ["backImage", "Πίσω εικόνα", "file", "Άδειο = ίδια εικόνα. Τυπώνεται καθρεφτισμένη"]]],
+  ["Halftone", false, [["mode", "Τρόπος", "sel"], ["shape", "Σχήμα", "sel"], ["lpi", "LPI", "num", "Άδειο = αυτόματα (35 ρούχα, 55 UV DTF)"], ["angle", "Γωνία (°)", "num"], ["minDotMm", "Ελάχ. κουκκίδα (mm)", "num", "Άδειο = αυτόματα"]]],
+  ["Flexi", false, [["spotPreset", "Έτοιμα ονόματα spot", "preset"], ["whiteName", "Όνομα spot λευκού", "text", "Χωρίς κενά"], ["varnishName", "Όνομα spot βερνικιού", "text", "Στο PDF σου από CorelDRAW: RDG_GLOSS"],
+    ["dpi", "DPI", "num"], ["layout", "Μορφή PDF", "sel", "Μία σελίδα: ανάγλυφο ως απόχρωση (100% = N περάσματα). Η διπλή όψη βγαίνει πάντα σε σελίδες"]]],
+  ["Βαθμονόμηση", false, [["steps", "Βήματα", "num"], ["ink", "Μελάνι", "sel"]]],
+];
+
+const $ = (s) => document.querySelector(s);
+const state = { files: [], back: null, results: [] };
+let S = Object.assign({}, DEFAULTS);
+try { Object.assign(S, JSON.parse(localStorage.getItem("dtf_studio") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("dtf_studio", JSON.stringify(S)); } catch (e) {} };
+
+function buildModes() {
+  const box = $("#modes");
+  for (const [k, t, d] of MODES) {
+    const l = document.createElement("label"); l.className = "mode";
+    l.innerHTML = `<input type="radio" name="mode" value="${k}"><b>${t}</b><small>${d}</small>`;
+    l.querySelector("input").checked = S.mode_key === k;
+    l.querySelector("input").addEventListener("change", () => selectMode(k, true));
+    box.appendChild(l);
+  }
+}
+const inputs = {};
+function buildSettings() {
+  const root = $("#settings");
+  for (const [title, open, fields] of GROUPS) {
+    const det = document.createElement("details"); det.open = open; det.dataset.group = title;
+    det.innerHTML = `<summary>${title}</summary>`;
+    for (const [key, label, type, hint] of fields) {
+      const row = document.createElement("div"); row.className = "row";
+      const lab = document.createElement("label"); lab.textContent = label; row.appendChild(lab);
+      let el;
+      if (type === "sel") { el = document.createElement("select"); for (const [v, t] of SEL[key]) el.add(new Option(t, v)); el.value = S[key]; el.onchange = () => { S[key] = el.value; save(); }; }
+      else if (type === "chk") { el = document.createElement("input"); el.type = "checkbox"; el.checked = !!S[key]; el.onchange = () => { S[key] = el.checked; save(); }; }
+      else if (type === "file") { el = document.createElement("input"); el.type = "file"; el.accept = "image/*"; el.onchange = () => { state.back = el.files[0] || null; }; }
+      else if (type === "preset") { el = document.createElement("select"); el.add(new Option("Διάλεξε έτοιμο ζευγάρι…", "")); SPOT_PRESETS.forEach(([t], i) => el.add(new Option(t, i)));
+        el.onchange = () => { if (el.value === "") return; const p = SPOT_PRESETS[el.value]; S.whiteName = p[1]; S.varnishName = p[2]; inputs.whiteName.value = p[1]; inputs.varnishName.value = p[2]; save(); }; }
+      else { el = document.createElement("input"); el.type = "text"; el.value = S[key] ?? ""; if (type === "num") el.inputMode = "decimal"; el.oninput = () => { S[key] = el.value; save(); }; }
+      el.id = "f_" + key; lab.htmlFor = el.id; inputs[key] = el; row.appendChild(el);
+      if (hint) { const hh = document.createElement("div"); hh.className = "hint"; hh.textContent = hint; row.appendChild(hh); }
+      det.appendChild(row);
+    }
+    if (title === "Flexi") { const p = document.createElement("p"); p.className = "warnbox"; p.textContent = "Στο Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint», τσέκαρε «Use Printer Spot Colors» (αντιστοίχισε τα ονόματα σε Λευκό/Βερνίκι), color mode με λευκό/βερνίκι (π.χ. CMYKWV)."; det.appendChild(p); }
+    root.appendChild(det);
+  }
+}
+function refreshInputs() { for (const [k, el] of Object.entries(inputs)) { if (el.type === "checkbox") el.checked = !!S[k]; else if (el.type !== "file" && k !== "spotPreset") el.value = S[k] ?? ""; } }
+function selectMode(k, apply) {
+  S.mode_key = k;
+  if (apply) { const p = MODES.find(m => m[0] === k)[3]; Object.assign(S, { lpi: "", knockout: "" }, p); refreshInputs(); }
+  $("#run").textContent = k === "calib" ? "▶ Δημιουργία PDF δοκιμής" : "▶ Δημιουργία PDF";
+  const openGroup = { calib: "Βαθμονόμηση", sticker_relief: "Ανάγλυφο", photo_relief: "Ανάγλυφο", double: "Διπλής όψης" }[k];
+  document.querySelectorAll("#settings details").forEach(d => {
+    if (d.dataset.group === openGroup) d.open = true;
+    // DTF ρούχων: χωρίς ανάγλυφο / διπλή όψη
+    if (d.dataset.group === "Ανάγλυφο" || d.dataset.group === "Διπλής όψης" || d.dataset.group === "Βαθμονόμηση") d.hidden = k === "dtf";
+  });
+  // DTF ρούχων: τίποτα από UV (περίγραμμα, περάσματα λευκού, UV, βερνίκι, μορφή PDF)
+  for (const key of UV_ONLY) if (inputs[key]) inputs[key].closest(".row").hidden = k === "dtf";
+  save();
+}
+
+// ---------- αρχεία ----------
+function renderFiles() {
+  const ul = $("#files"); ul.innerHTML = "";
+  state.files.forEach((f, i) => { const li = document.createElement("li"); li.textContent = f.name; const b = document.createElement("button"); b.textContent = "✕"; b.title = "Αφαίρεση"; b.onclick = () => { state.files.splice(i, 1); renderFiles(); }; li.appendChild(b); ul.appendChild(li); });
+}
+function addFiles(list) { for (const f of list) if (f.type.startsWith("image/")) state.files.push(f); renderFiles(); }
+const drop = $("#drop");
+drop.onclick = () => $("#fileIn").click();
+$("#fileIn").onchange = (e) => { addFiles(e.target.files); e.target.value = ""; };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); };
+
+// ---------- καταγραφή ----------
+function logLine(s) { const d = document.createElement("div"); d.textContent = s; if (/✖/.test(s)) d.className = "e"; else if (/⚠/.test(s)) d.className = "w"; else if (/✔/.test(s)) d.className = "o"; $("#log").appendChild(d); $("#log").scrollTop = 1e9; }
+DTF.setLog(logLine);
+
+// ---------- εκτέλεση ----------
+function num(k, label, { empty = false, int = false } = {}) {
+  const s = String(S[k] ?? "").trim().replace(",", ".");
+  if (s === "" && empty) return null;
+  const v = int ? parseInt(s, 10) : parseFloat(s);
+  if (!isFinite(v)) throw new Error(`«${label}»: δεν είναι αριθμός (${s || "κενό"})`);
+  if (v < 0) throw new Error(`«${label}»: δεν μπορεί να είναι αρνητικό`);
+  return v;
+}
+function options() {
+  const dtf = S.mode_key === "dtf";        // DTF ρούχων: ποτέ βερνίκι / ανάγλυφο / διπλή όψη
+  return {
+    dpi: num("dpi", "DPI", { int: true }), widthCm: num("widthCm", "Πλάτος", { empty: true }), heightCm: num("heightCm", "Ύψος", { empty: true }),
+    removeBg: S.removeBg, uv: !!S.uv && !dtf, knockout: S.knockout, mode: S.mode, shape: S.shape, angle: num("angle", "Γωνία"),
+    lpi: num("lpi", "LPI", { empty: true }), minDotMm: num("minDotMm", "Ελάχ. κουκκίδα", { empty: true }), solidAbove: .92, clearBelow: .06,
+    waveAmp: .35, waveLen: 4, chokeMm: num("chokeMm", "Choke"), protectThin: !!S.protectThin, borderMm: dtf ? 0 : num("borderMm", "Περίγραμμα"),
+    whitePasses: dtf ? 1 : Math.max(1, num("whitePasses", "Περάσματα λευκού", { int: true })), noWhite: !!S.noWhite, varnish: !!S.varnish && !dtf,
+    varnishTint: num("varnishTint", "Ένταση βερνικιού"), varnishPage: S.varnishPage, emboss: dtf ? "" : S.emboss,
+    levels: Math.max(1, num("levels", "Περάσματα", { int: true })), heightMm: num("heightMm", "Μέγιστο ύψος", { empty: true }),
+    layerUm: num("layerUm", "Πάχος περάσματος") || 20, embossFrom: S.embossFrom, embossInk: S.embossInk, seal: !!S.seal,
+    slopeMm: num("slopeMm", "Πλαγιές"), cut: num("cut", "Επίπεδο κάτω από"), invert: !!S.invert, doubleSided: !!S.doubleSided && !dtf,
+    whiteName: S.whiteName, varnishName: S.varnishName, layout: dtf ? "single" : S.layout,
+    steps: Math.max(1, num("steps", "Βήματα", { int: true })), ink: S.ink,
+  };
+}
+function showResults() {
+  const dl = $("#downloads"); dl.innerHTML = "";
+  const sel = $("#pchoice"); sel.innerHTML = "";
+  state.results.forEach((r, ri) => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(r.pdf); a.download = r.name; a.textContent = "⬇ " + r.name; dl.appendChild(a);
+    for (const k of Object.keys(r.previews)) sel.add(new Option(state.results.length > 1 ? `${r.name.replace("_flexi.pdf", "")}: ${k}` : k, ri + "|" + k));
+  });
+  const pref = [...sel.options].find(o => o.value.endsWith("|Ανάγλυφο")) || sel.options[0];
+  if (pref) sel.value = pref.value;
+  drawPreview();
+  if (state.results.length === 1) dl.querySelector("a").click();     // ένα αρχείο: κατεβαίνει αμέσως
+}
+function drawPreview() {
+  const v = $("#pchoice").value, box = $("#pview"); if (!v) return;
+  const [ri, k] = v.split("|"), src = state.results[+ri].previews[k];
+  const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0);
+  box.innerHTML = ""; box.appendChild(c);
+}
+$("#pchoice").onchange = drawPreview;
+$("#run").onclick = async () => {
+  const btn = $("#run"), prog = $("#prog");
+  let opt; try { opt = options(); } catch (e) { logLine("✖ " + e.message); return; }
+  const calib = S.mode_key === "calib";
+  if (!calib && !state.files.length) { logLine("✖ Πρόσθεσε πρώτα μία ή περισσότερες εικόνες."); return; }
+  if (opt.doubleSided && !calib && state.back) opt.backName = state.back.name;
+  btn.disabled = true; prog.hidden = false; prog.max = calib ? 1 : state.files.length; prog.value = 0;
+  state.results = []; logLine("──────────────");
+  const jobs = calib ? [null] : state.files;
+  for (const f of jobs) {
+    try { state.results.push(calib ? await DTF.calibration(opt) : await DTF.run(f, opt, opt.doubleSided ? state.back : null)); }
+    catch (e) { logLine("✖ " + (e.message || e)); console.error(e); }
+    prog.value++;
+    await new Promise(r => setTimeout(r, 0));
+  }
+  btn.disabled = false; prog.hidden = true;
+  if (state.results.length) showResults();
+};
+
+buildModes(); buildSettings(); selectMode(S.mode_key, false);
+
+/* ---------- αυτοέλεγχος: dtf_studio.html#selftest (για δοκιμή χωρίς χρήστη) ---------- */
+if (location.hash === "#selftest") (async () => {
+  const out = document.createElement("pre"); out.id = "selftest"; document.body.appendChild(out);
+  const c = new OffscreenCanvas(800, 800), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 800, 800);
+  const gr = g.createRadialGradient(400, 400, 80, 400, 400, 380); gr.addColorStop(0, "#e85d1a"); gr.addColorStop(1, "rgba(232,93,26,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 800, 800); g.fillStyle = "#151515"; g.fillRect(270, 300, 260, 200);
+  g.fillStyle = "#fff"; g.font = "bold 110px Arial"; g.fillText("DTF", 285, 445);
+  g.fillStyle = "#123"; g.font = "16px Arial"; g.fillText("thin text 6pt", 300, 560); g.fillRect(150, 620, 2, 120);
+  const blob = await c.convertToBlob({ type: "image/png" }), file = new File([blob], "selftest.png", { type: "image/png" });
+  const res = [], b64 = async (bl) => { const u = new Uint8Array(await bl.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+  const logs = []; DTF.setLog(s => logs.push(s));
+  for (const [k] of MODES) {
+    Object.assign(S, DEFAULTS); selectMode(k, true);
+    const t0 = performance.now();
+    try {
+      const o = options();
+      const r = k === "calib" ? await DTF.calibration(o) : await DTF.run(file, o, null);
+      res.push({ mode: k, ok: true, ms: Math.round(performance.now() - t0), name: r.name, previews: Object.keys(r.previews), pdf: await b64(r.pdf) });
+    } catch (e) { res.push({ mode: k, ok: false, err: String(e && e.stack || e) }); }
+  }
+  out.textContent = "SELFTEST_JSON" + JSON.stringify({ res, logs }) + "SELFTEST_END";
+})();
+</script>
+</body>
+</html>

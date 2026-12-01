@@ -1,0 +1,23 @@
+# build / exe
+build/
+dist/
+*.exe
+*.spec
+__pycache__/
+*.pyc
+
+# αντίγραφα ασφαλείας
+_backup*/
+
+# αρχεία πελατών (λογότυπα/εικόνες τρίτων) και αποτελέσματα
+*.jpg
+*.jpeg
+*_dtf/
+*_flexi.pdf
+*_flexi.ai
+*_flexi.eps
+gang_sheet_*.pdf
+
+# το εγχειρίδιο έχει στιγμιότυπα με λογότυπα πελατών: όχι σε δημόσιο repo
+Εγχειρίδιο_DTF_Studio.html
+Εγχειρίδιο_DTF_Studio.pdf
