@@ -25,15 +25,16 @@ import tempfile
 
 import numpy as np
 from PIL import Image
+from i18n import tr
 
 try:
     import cv2
 except ImportError:
-    sys.exit("Λείπει το opencv:  pip install opencv-python")
+    sys.exit(tr("Λείπει το opencv:  pip install opencv-python"))
 try:
     from scipy import ndimage
 except ImportError:
-    sys.exit("Λείπει το scipy:  pip install scipy")
+    sys.exit(tr("Λείπει το scipy:  pip install scipy"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flexi_pdf import write_flexi_pdf, write_job_files, write_eps, eps_pages
 
@@ -55,7 +56,7 @@ def load_rgba(path):
         img = Image.open(path)
         img.load()
     except (OSError, ValueError) as ex:
-        raise UserError(f"Δεν ανοίγει η εικόνα: {path} ({ex})")
+        raise UserError(tr('Δεν ανοίγει η εικόνα: {0} ({1})', path, ex))
     img = ImageOps.exif_transpose(img)      # φωτογραφίες κινητού: σωστός προσανατολισμός
     if img.mode in ("I;16", "I;16B", "I;16L", "I"):
         img = img.point(lambda v: v / 256).convert("L")
@@ -104,7 +105,7 @@ def remove_background(rgba, mode, tol, method="c2a", opaque=0.85):
                 raise ValueError
             bg = np.array([int(hx[i:i + 2], 16) / 255.0 for i in (0, 2, 4)])
         except ValueError:
-            raise UserError(f"Άγνωστο χρώμα φόντου '{mode}': βάλε auto, white, black ή #rrggbb")
+            raise UserError(tr("Άγνωστο χρώμα φόντου '{0}': βάλε auto, white, black ή #rrggbb", mode))
 
     if method == "c2a":
         fg, a_c2a = color_to_alpha(rgb, bg)
@@ -142,8 +143,7 @@ def remove_background(rgba, mode, tol, method="c2a", opaque=0.85):
         rgba[zone, :3] = fg2[zone]
         rgba[zone, 3] = np.minimum(rgba[zone, 3], a_new[zone])
         rgba[zone & (a_c2a < tol * 0.5), 3] = 0            # θόρυβος/jpeg γύρω από το φόντο
-        print(f"  φόντο (color-to-alpha): χρώμα {np.round(bg * 255).astype(int)}, "
-              f"επηρεάστηκε {zone.mean() * 100:.1f}% της εικόνας")
+        print(tr('  φόντο (color-to-alpha): χρώμα {0}, επηρεάστηκε {1:.1f}% της εικόνας', np.round(bg * 255).astype(int), zone.mean() * 100))
         return rgba
 
     dist = np.sqrt(((rgb - bg) ** 2).sum(-1))           # 0..~1.7
@@ -163,7 +163,7 @@ def remove_background(rgba, mode, tol, method="c2a", opaque=0.85):
     new_alpha[ring] = np.minimum(new_alpha[ring], soft[ring])
     rgba = rgba.copy()
     rgba[..., 3] = new_alpha
-    print(f"  φόντο: χρώμα {np.round(bg * 255).astype(int)}, αφαιρέθηκε {bgmask.mean() * 100:.1f}% της εικόνας")
+    print(tr('  φόντο: χρώμα {0}, αφαιρέθηκε {1:.1f}% της εικόνας', np.round(bg * 255).astype(int), bgmask.mean() * 100))
     return rgba
 
 
@@ -179,12 +179,11 @@ def resize_to_print(rgba, width_cm, height_cm, dpi):
         new_h = int(round(height_cm / 2.54 * dpi))
         new_w = int(round(w * new_h / h))
     else:
-        print(f"  μέγεθος: {w}x{h}px = {w / dpi * 2.54:.1f}x{h / dpi * 2.54:.1f} cm @ {dpi} DPI (χωρίς αλλαγή)")
+        print(tr('  μέγεθος: {0}x{1}px = {2:.1f}x{3:.1f} cm @ {4} DPI (χωρίς αλλαγή)', w, h, w / dpi * 2.54, h / dpi * 2.54, dpi))
         return rgba
     eff = w / (new_w / dpi)
     if eff < 150:
-        print(f"  ⚠ χαμηλή ανάλυση: η εικόνα αντιστοιχεί σε ~{eff:.0f} DPI στο τελικό μέγεθος "
-              f"(καλό: 200-300). Θα φαίνεται θολή/«σκαλωτή» - βρες μεγαλύτερο αρχείο ή μίκρυνε το μέγεθος")
+        print(tr('  ⚠ χαμηλή ανάλυση: η εικόνα αντιστοιχεί σε ~{0:.0f} DPI στο τελικό μέγεθος (καλό: 200-300). Θα φαίνεται θολή/«σκαλωτή» - βρες μεγαλύτερο αρχείο ή μίκρυνε το μέγεθος', eff))
     # premultiplied resize για να μη βγουν σκούρα/άσπρα περιγράμματα
     pm = rgba.copy()
     pm[..., :3] *= pm[..., 3:4]
@@ -194,7 +193,7 @@ def resize_to_print(rgba, width_cm, height_cm, dpi):
     a = pm[..., 3:4]
     rgb = np.where(a > 1e-4, pm[..., :3] / np.maximum(a, 1e-4), 0)
     out = np.concatenate([np.clip(rgb, 0, 1), a], -1)
-    print(f"  μέγεθος: {new_w}x{new_h}px = {new_w / dpi * 2.54:.1f}x{new_h / dpi * 2.54:.1f} cm @ {dpi} DPI")
+    print(tr('  μέγεθος: {0}x{1}px = {2:.1f}x{3:.1f} cm @ {4} DPI', new_w, new_h, new_w / dpi * 2.54, new_h / dpi * 2.54, dpi))
     return out
 
 
@@ -379,25 +378,25 @@ def halftone_alpha(alpha, mode, dpi, lpi, angle, shape, solid_above, clear_below
     clear = alpha <= clear_below
     a = compensate_dot_gain(alpha, dot_gain) if dot_gain > 0 else alpha.copy()
     if dot_gain > 0:
-        print(f"  dot gain: {dot_gain:g}% → οι κουκκίδες λεπταίνουν (στο 50%: {float(compensate_dot_gain(np.float32(0.5), dot_gain)) * 100:.0f}%)")
+        print(tr('  dot gain: {0:g}% → οι κουκκίδες λεπταίνουν (στο 50%: {1:.0f}%)', dot_gain, float(compensate_dot_gain(np.float32(0.5), dot_gain)) * 100))
     if mode == "fm":
         T = fm_threshold_map(h, w, cluster_px)
         dots = a > T
-        print(f"  halftone FM (blue noise, stochastic): κουκκίδες ~{max(1, round(cluster_px))}px")
+        print(tr('  halftone FM (blue noise, stochastic): κουκκίδες ~{0}px', max(1, round(cluster_px))))
     elif mode == "am":
         cell = dpi / lpi
         T = am_threshold_map(h, w, cell, angle, shape, wave_amp, wave_len)
         dots = a > T
-        print(f"  halftone AM: {lpi} LPI, {angle}°, σχήμα '{shape}', κελί {cell:.1f}px")
+        print(tr("  halftone AM: {0} LPI, {1}°, σχήμα '{2}', κελί {3:.1f}px", lpi, angle, shape, cell))
     elif mode == "bayer":
         dots = a > bayer_threshold_map(h, w)
         print("  halftone: Bayer ordered dither")
     elif mode == "fs":
-        print("  halftone: Floyd-Steinberg (μπορεί να πάρει λίγη ώρα...)")
+        print(tr("  halftone: Floyd-Steinberg (μπορεί να πάρει λίγη ώρα...)"))
         dots = fs_dither(a)
     elif mode == "threshold":
         dots = a >= 0.5
-        print("  χωρίς halftone: απλό κατώφλι 50%")
+        print(tr("  χωρίς halftone: απλό κατώφλι 50%"))
     else:
         raise ValueError(mode)
     return (dots | solid) & ~clear
@@ -413,7 +412,7 @@ def remove_small_specks(mask, min_px):
     keep = np.zeros(n + 1, bool)
     keep[1:] = sizes >= min_px
     removed = int((~keep[1:]).sum())
-    print(f"  καθάρισμα: αφαιρέθηκαν {removed} κουκκίδες < {min_px}px")
+    print(tr('  καθάρισμα: αφαιρέθηκαν {0} κουκκίδες < {1}px', removed, min_px))
     return keep[lab]
 
 
@@ -507,9 +506,9 @@ def check_thin(rgba, mask, dpi, solid_above, risky_mm=0.5, safe_mm=1.0, out_path
     risky = thinner_than(risky_mm)
     thin = thinner_than(safe_mm) & ~risky
     pr, pt = risky.sum() / total * 100, thin.sum() / total * 100
-    msg = f"  έλεγχος λεπτών γραμμών: < {risky_mm:g} mm: {pr:.1f}%, {risky_mm:g}-{safe_mm:g} mm: {pt:.1f}% του σχεδίου"
+    msg = tr('  έλεγχος λεπτών γραμμών: < {0:g} mm: {1:.1f}%, {2:g}-{3:g} mm: {4:.1f}% του σχεδίου', risky_mm, pr, risky_mm, safe_mm, pt)
     if pr >= 0.5:
-        msg += "  ⚠ υπάρχουν γραμμές/γράμματα που μπορεί να μη βγουν - δες _check_thin.png"
+        msg += tr("  ⚠ υπάρχουν γραμμές/γράμματα που μπορεί να μη βγουν - δες _check_thin.png")
     print(msg)
     if out_path:
         a = rgba[..., 3:4]
@@ -699,7 +698,7 @@ def preflight(path, width_cm=None, height_cm=None, dpi=300, remove_bg=None, max_
         im = Image.open(path)
         im = ImageOps.exif_transpose(im)
     except (OSError, ValueError) as ex:
-        return [("warn", f"δεν ανοίγει ({ex})")]
+        return [("warn", tr('δεν ανοίγει ({0})', ex))]
     w0, h0 = im.size
     if width_cm:
         wcm, hcm = width_cm, width_cm * h0 / w0
@@ -709,19 +708,18 @@ def preflight(path, width_cm=None, height_cm=None, dpi=300, remove_bg=None, max_
         wcm, hcm = w0 / dpi * 2.54, h0 / dpi * 2.54
     eff = w0 / (wcm / 2.54)
     if eff < 150:
-        issues.append(("warn", f"χαμηλή ανάλυση: {eff:.0f} DPI στα {wcm:.1f} cm (θα φαίνεται θολό/σκαλωτό). "
-                               f"Ζήτα μεγαλύτερο αρχείο ή μίκρυνε το μέγεθος (≥ 200 DPI: έως {w0 / 200 * 2.54:.1f} cm)"))
+        issues.append(("warn", tr('χαμηλή ανάλυση: {0:.0f} DPI στα {1:.1f} cm (θα φαίνεται θολό/σκαλωτό). Ζήτα μεγαλύτερο αρχείο ή μίκρυνε το μέγεθος (≥ 200 DPI: έως {2:.1f} cm)', eff, wcm, w0 / 200 * 2.54)))
     elif eff < 200:
-        issues.append(("info", f"μέτρια ανάλυση: {eff:.0f} DPI στα {wcm:.1f} cm (καλό ≥ 200-300)"))
+        issues.append(("info", tr('μέτρια ανάλυση: {0:.0f} DPI στα {1:.1f} cm (καλό ≥ 200-300)', eff, wcm)))
     if max_cm:
         mw, mh = max_cm
         fits = (wcm <= mw and (mh is None or hcm <= mh)) or (hcm <= mw and (mh is None or wcm <= mh))
         if not fits:
-            lim = f"{mw:g} cm πλάτος" if mh is None else f"{mw:g} × {mh:g} cm"
-            issues.append(("warn", f"μέγεθος {wcm:.1f} × {hcm:.1f} cm: δεν χωράει στο μηχάνημα ({lim})"))
+            lim = tr('{0:g} cm πλάτος', mw) if mh is None else f"{mw:g} × {mh:g} cm"
+            issues.append(("warn", tr('μέγεθος {0:.1f} × {1:.1f} cm: δεν χωράει στο μηχάνημα ({2})', wcm, hcm, lim)))
     if im.mode == "CMYK":
-        issues.append(("warn", "το αρχείο είναι CMYK: η μετατροπή σε RGB μπορεί να αλλάξει τα χρώματα. "
-                               "Καλύτερα αποθήκευσέ το ως RGB (PNG) από το πρόγραμμα σχεδίασης"))
+        issues.append(("warn", tr("το αρχείο είναι CMYK: η μετατροπή σε RGB μπορεί να αλλάξει τα χρώματα. "
+                               "Καλύτερα αποθήκευσέ το ως RGB (PNG) από το πρόγραμμα σχεδίασης")))
     if need_transparent and not remove_bg:
         has_alpha = im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info)
         opaque = True
@@ -729,10 +727,10 @@ def preflight(path, width_cm=None, height_cm=None, dpi=300, remove_bg=None, max_
             a = np.asarray(im.convert("RGBA"))[..., 3]
             opaque = a.min() > 250
         if opaque:
-            issues.append(("warn", "η εικόνα δεν έχει διάφανο φόντο και η «Αφαίρεση φόντου» είναι «Όχι»: "
-                                   "θα τυπωθεί ΟΛΟ το ορθογώνιο (με λευκό από κάτω)"))
+            issues.append(("warn", tr("η εικόνα δεν έχει διάφανο φόντο και η «Αφαίρεση φόντου» είναι «Όχι»: "
+                                   "θα τυπωθεί ΟΛΟ το ορθογώνιο (με λευκό από κάτω)")))
     if min(w0, h0) < 300:
-        issues.append(("info", f"πολύ μικρό αρχείο ({w0}×{h0} pixels)"))
+        issues.append(("info", tr('πολύ μικρό αρχείο ({0}×{1} pixels)', w0, h0)))
     return issues
 
 
@@ -754,14 +752,14 @@ def prepare_layer(path, args, size=None):
             tw, th = w0, h0
         if tw * th > 35e6 and args.dpi > 300:
             new_dpi = max(300, int(args.dpi * (35e6 / (tw * th)) ** 0.5))
-            print(f"  ⚠ {args.dpi} DPI σε αυτό το μέγεθος = {tw * th / 1e6:.0f} MP (βαρύ) → χρησιμοποιώ {new_dpi} DPI")
+            print(tr('  ⚠ {0} DPI σε αυτό το μέγεθος = {1:.0f} MP (βαρύ) → χρησιμοποιώ {2} DPI', args.dpi, tw * th / 1e6, new_dpi))
             args.dpi = new_dpi
         rgba = resize_to_print(rgba, args.width_cm, args.height_cm, args.dpi)
     else:
         w, h = size
         ar_src, ar_dst = rgba.shape[1] / rgba.shape[0], w / h
         if abs(ar_src / ar_dst - 1) > 0.02:
-            print(f"  ⚠ η πίσω εικόνα έχει άλλες αναλογίες ({ar_src:.2f} αντί {ar_dst:.2f}) - θα τεντωθεί")
+            print(tr('  ⚠ η πίσω εικόνα έχει άλλες αναλογίες ({0:.2f} αντί {1:.2f}) - θα τεντωθεί', ar_src, ar_dst))
         rgba = resize_exact(rgba, w, h)
     if args.knockout:
         rgba = knockout(rgba, args.knockout, args.ko_start, args.ko_end)
@@ -777,127 +775,127 @@ def prepare_layer(path, args, size=None):
 
 # ----------------------------------------------------------------------------
 def build_parser():
-    p = argparse.ArgumentParser(description="Halftone για DTF / UV DTF")
+    p = argparse.ArgumentParser(description=tr("Halftone για DTF / UV DTF"))
     p.add_argument("input")
-    p.add_argument("-o", "--outdir", default=None, help="φάκελος εξόδου (default: δίπλα στο αρχείο)")
+    p.add_argument("-o", "--outdir", default=None, help=tr("φάκελος εξόδου (default: δίπλα στο αρχείο)"))
     p.add_argument("--dpi", type=int, default=300)
-    p.add_argument("--width-cm", type=float, help="τελικό πλάτος εκτύπωσης σε cm")
-    p.add_argument("--height-cm", type=float, help="τελικό ύψος εκτύπωσης σε cm")
+    p.add_argument("--width-cm", type=float, help=tr("τελικό πλάτος εκτύπωσης σε cm"))
+    p.add_argument("--height-cm", type=float, help=tr("τελικό ύψος εκτύπωσης σε cm"))
     p.add_argument("--remove-bg", default=None,
-                   help="auto | white | black | #rrggbb - αφαιρεί μονόχρωμο φόντο από τις άκρες")
-    p.add_argument("--bg-tol", type=float, default=0.12, help="ανοχή χρώματος φόντου (0.05-0.3)")
+                   help=tr("auto | white | black | #rrggbb - αφαιρεί μονόχρωμο φόντο από τις άκρες"))
+    p.add_argument("--bg-tol", type=float, default=0.12, help=tr("ανοχή χρώματος φόντου (0.05-0.3)"))
     p.add_argument("--bg-method", choices=["c2a", "cut"], default="c2a",
-                   help="c2a = τα fades/σκιές προς το φόντο γίνονται διαφάνεια -> κουκκίδες (προτείνεται), "
-                        "cut = απλό κόψιμο του φόντου")
+                   help=tr("c2a = τα fades/σκιές προς το φόντο γίνονται διαφάνεια -> κουκκίδες (προτείνεται), "
+                        "cut = απλό κόψιμο του φόντου"))
     p.add_argument("--c2a-opaque", type=float, default=0.85,
-                   help="color-to-alpha: χρώματα με κάλυψη πάνω από αυτό θεωρούνται συμπαγή (0.7-0.95). "
-                        "Αν «τρώει» σκούρα σημεία του σχεδίου, κατέβασέ το")
-    p.add_argument("--knockout", choices=["black", "white"], help="το χρώμα του υφάσματος γίνεται διάφανο")
-    p.add_argument("--ko-start", type=float, default=0.08, help="knockout: από εδώ και κάτω 100%% διάφανο")
-    p.add_argument("--ko-end", type=float, default=0.35, help="knockout: από εδώ και πάνω 100%% συμπαγές")
+                   help=tr("color-to-alpha: χρώματα με κάλυψη πάνω από αυτό θεωρούνται συμπαγή (0.7-0.95). "
+                        "Αν «τρώει» σκούρα σημεία του σχεδίου, κατέβασέ το"))
+    p.add_argument("--knockout", choices=["black", "white"], help=tr("το χρώμα του υφάσματος γίνεται διάφανο"))
+    p.add_argument("--ko-start", type=float, default=0.08, help=tr("knockout: από εδώ και κάτω 100%% διάφανο"))
+    p.add_argument("--ko-end", type=float, default=0.35, help=tr("knockout: από εδώ και πάνω 100%% συμπαγές"))
     p.add_argument("--mode", choices=["am", "fm", "fs", "bayer", "threshold"], default="am",
-                   help="am = κλασικές κουκκίδες (προτείνεται), fm = stochastic blue noise (φωτογραφίες, χωρίς moiré), "
-                        "fs/bayer = dithering")
+                   help=tr("am = κλασικές κουκκίδες (προτείνεται), fm = stochastic blue noise (φωτογραφίες, χωρίς moiré), "
+                        "fs/bayer = dithering"))
     p.add_argument("--dot-gain", type=float, default=0,
-                   help="αντιστάθμιση «φουσκώματος» κουκκίδας σε %% στο 50%% (π.χ. 10-15). 0 = καμία")
+                   help=tr("αντιστάθμιση «φουσκώματος» κουκκίδας σε %% στο 50%% (π.χ. 10-15). 0 = καμία"))
     p.add_argument("--lpi", type=float, default=None,
-                   help="γραμμές/ίντσα (DTF ρούχα 25-45, UV DTF 45-65). Default 35, με --uv 55")
+                   help=tr("γραμμές/ίντσα (DTF ρούχα 25-45, UV DTF 45-65). Default 35, με --uv 55"))
     p.add_argument("--angle", type=float, default=22.5)
     p.add_argument("--shape", choices=["round", "square", "diamond", "line", "cross", "wave", "crosswave"],
-                   default="round", help="round/square/diamond = κουκκίδες, line = γραμμές, cross = σταυρωτές, "
-                                         "wave = κυματιστές γραμμές, crosswave = σταυρωτά κύματα")
-    p.add_argument("--wave-amp", type=float, default=0.35, help="wave/crosswave: πλάτος κύματος σε κελιά")
-    p.add_argument("--wave-len", type=float, default=4.0, help="wave/crosswave: μήκος κύματος σε κελιά")
-    p.add_argument("--solid-above", type=float, default=0.92, help="alpha πάνω από αυτό μένει συμπαγές")
-    p.add_argument("--clear-below", type=float, default=0.06, help="alpha κάτω από αυτό σβήνει")
+                   default="round", help=tr("round/square/diamond = κουκκίδες, line = γραμμές, cross = σταυρωτές, "
+                                         "wave = κυματιστές γραμμές, crosswave = σταυρωτά κύματα"))
+    p.add_argument("--wave-amp", type=float, default=0.35, help=tr("wave/crosswave: πλάτος κύματος σε κελιά"))
+    p.add_argument("--wave-len", type=float, default=4.0, help=tr("wave/crosswave: μήκος κύματος σε κελιά"))
+    p.add_argument("--solid-above", type=float, default=0.92, help=tr("alpha πάνω από αυτό μένει συμπαγές"))
+    p.add_argument("--clear-below", type=float, default=0.06, help=tr("alpha κάτω από αυτό σβήνει"))
     p.add_argument("--min-dot-mm", type=float, default=None,
-                   help="κουκκίδες μικρότερες από αυτή τη διάμετρο σβήνονται (DTF ~0.25-0.35, UV DTF ~0.2). "
-                        "Default 0.25, με --uv 0.2")
-    p.add_argument("--choke-mm", type=float, default=0.15, help="πόσο μικραίνει το λευκό underbase")
+                   help=tr("κουκκίδες μικρότερες από αυτή τη διάμετρο σβήνονται (DTF ~0.25-0.35, UV DTF ~0.2). "
+                        "Default 0.25, με --uv 0.2"))
+    p.add_argument("--choke-mm", type=float, default=0.15, help=tr("πόσο μικραίνει το λευκό underbase"))
     p.add_argument("--no-protect-thin", action="store_true",
-                   help="να ΜΗΝ κρατάει λευκό κάτω από πολύ λεπτές γραμμές (τις σβήνει το choke)")
+                   help=tr("να ΜΗΝ κρατάει λευκό κάτω από πολύ λεπτές γραμμές (τις σβήνει το choke)"))
     p.add_argument("--thin-mm", type=float, nargs=2, default=[0.5, 1.0], metavar=("RISKY", "SAFE"),
-                   help="όρια για τον έλεγχο λεπτών γραμμών σε mm (default 0.5 1.0)")
+                   help=tr("όρια για τον έλεγχο λεπτών γραμμών σε mm (default 0.5 1.0)"))
     p.add_argument("--white-dots", choices=["shrink", "full", "none"], default="shrink",
-                   help="λευκό κάτω από τις κουκκίδες halftone: shrink (1px μικρότερο), full, none")
+                   help=tr("λευκό κάτω από τις κουκκίδες halftone: shrink (1px μικρότερο), full, none"))
     p.add_argument("--border-mm", type=float, default=0,
-                   help="λευκό περίγραμμα αυτοκόλλητου σε mm (προτείνεται 3-5). Όλο το σχήμα γεμίζει λευκό")
+                   help=tr("λευκό περίγραμμα αυτοκόλλητου σε mm (προτείνεται 3-5). Όλο το σχήμα γεμίζει λευκό"))
     p.add_argument("--white-tint", type=float, default=100,
-                   help="ένταση λευκού underbase %% (DTF: 100 σκούρο ύφασμα, ~70 ανοιχτό, ~50 λευκό ύφασμα)")
+                   help=tr("ένταση λευκού underbase %% (DTF: 100 σκούρο ύφασμα, ~70 ανοιχτό, ~50 λευκό ύφασμα)"))
     p.add_argument("--spread-mm", type=float, default=0,
-                   help="το χρώμα βγαίνει τόσο έξω από τις συμπαγείς άκρες (το λευκό μένει): κρύβει λευκή "
-                        "γραμμή από μετατόπιση. 0.1-0.2 mm")
+                   help=tr("το χρώμα βγαίνει τόσο έξω από τις συμπαγείς άκρες (το λευκό μένει): κρύβει λευκή "
+                        "γραμμή από μετατόπιση. 0.1-0.2 mm"))
     p.add_argument("--cut-contour", action="store_true",
-                   help="γραμμή κοπής γύρω από το σχέδιο/αυτοκόλλητο (spot CutContour, για plotter/Flexi Cut)")
+                   help=tr("γραμμή κοπής γύρω από το σχέδιο/αυτοκόλλητο (spot CutContour, για plotter/Flexi Cut)"))
     p.add_argument("--cut-offset-mm", type=float, default=0,
-                   help="απόσταση γραμμής κοπής: 0 = στην άκρη, - = μέσα, + = έξω")
-    p.add_argument("--cut-name", default="CutContour", help="όνομα spot για τη γραμμή κοπής")
+                   help=tr("απόσταση γραμμής κοπής: 0 = στην άκρη, - = μέσα, + = έξω"))
+    p.add_argument("--cut-name", default="CutContour", help=tr("όνομα spot για τη γραμμή κοπής"))
     p.add_argument("--max-cm", type=float, nargs=2, default=None, metavar=("W", "H"),
-                   help="μέγιστο μέγεθος μηχανήματος για τον έλεγχο (H=0: ρολό χωρίς όριο)")
+                   help=tr("μέγιστο μέγεθος μηχανήματος για τον έλεγχο (H=0: ρολό χωρίς όριο)"))
     p.add_argument("--white-passes", type=int, default=1,
-                   help="πόσες φορές τυπώνεται το λευκό underbase (2-3 = πιο αδιαφανές). "
-                        "Τα επιπλέον μπαίνουν σε σελίδες ΠΡΙΝ το χρώμα")
-    d2 = p.add_argument_group("Διπλής όψης (για διάφανα: γυαλί, ακρυλικό, βιτρίνες)")
+                   help=tr("πόσες φορές τυπώνεται το λευκό underbase (2-3 = πιο αδιαφανές). "
+                        "Τα επιπλέον μπαίνουν σε σελίδες ΠΡΙΝ το χρώμα"))
+    d2 = p.add_argument_group(tr("Διπλής όψης (για διάφανα: γυαλί, ακρυλικό, βιτρίνες)"))
     d2.add_argument("--double-sided", action="store_true",
-                    help="χρώμα πίσω όψης (καθρεφτισμένο) → λευκό → χρώμα μπροστά → βερνίκι")
-    d2.add_argument("--back-image", help="διαφορετική εικόνα για την πίσω όψη (default: η ίδια)")
-    p.add_argument("--uv", action="store_true", help="UV DTF: βγάζει και μάσκα βερνικιού, πιο ψιλά defaults")
-    g = p.add_argument_group("PDF για Flexi (λευκό & βερνίκι ως spot overprint)")
-    g.add_argument("--no-pdf", action="store_true", help="να μη βγει PDF")
+                    help=tr("χρώμα πίσω όψης (καθρεφτισμένο) → λευκό → χρώμα μπροστά → βερνίκι"))
+    d2.add_argument("--back-image", help=tr("διαφορετική εικόνα για την πίσω όψη (default: η ίδια)"))
+    p.add_argument("--uv", action="store_true", help=tr("UV DTF: βγάζει και μάσκα βερνικιού, πιο ψιλά defaults"))
+    g = p.add_argument_group(tr("PDF για Flexi (λευκό & βερνίκι ως spot overprint)"))
+    g.add_argument("--no-pdf", action="store_true", help=tr("να μη βγει PDF"))
     g.add_argument("--format", choices=["pdf", "ai", "both", "eps", "pdf+eps"], default="pdf",
-                   help="pdf = .pdf, ai = .ai για Illustrator / RIP που ανοίγουν AI (PDF-compatible AI, όπως τα σημερινά "
+                   help=tr("pdf = .pdf, ai = .ai για Illustrator / RIP που ανοίγουν AI (PDF-compatible AI, όπως τα σημερινά "
                         "αρχεία του Illustrator), both = PDF + AI, eps = EPS (PostScript 3, για RIP που θέλουν EPS· "
-                        "μία σελίδα ανά αρχείο), pdf+eps = και τα δύο")
+                        "μία σελίδα ανά αρχείο), pdf+eps = και τα δύο"))
     g.add_argument("--keep", choices=["pdf", "previews", "all"], default="pdf",
-                   help="pdf = ΜΟΝΟ το PDF (δίπλα στην εικόνα ή στο -o), previews = + εικόνες προεπισκόπησης "
+                   help=tr("pdf = ΜΟΝΟ το PDF (δίπλα στην εικόνα ή στο -o), previews = + εικόνες προεπισκόπησης "
                         "σε φάκελο <όνομα>_dtf, all = + μάσκες λευκού/βερνικιού/περασμάτων (PNG για άλλα RIP). "
-                        "Ό,τι δεν κρατιέται πάει στον προσωρινό φάκελο των Windows")
-    g.add_argument("--white-name", default="White", help="όνομα spot για το λευκό (όπως στο Flexi)")
+                        "Ό,τι δεν κρατιέται πάει στον προσωρινό φάκελο των Windows"))
+    g.add_argument("--white-name", default="White", help=tr("όνομα spot για το λευκό (όπως στο Flexi)"))
     g.add_argument("--varnish-name", default="RDG_GLOSS",
-                   help="όνομα spot για το βερνίκι, όπως στο Flexi (στο PDF του Grando: RDG_GLOSS)")
+                   help=tr("όνομα spot για το βερνίκι, όπως στο Flexi (στο PDF του Grando: RDG_GLOSS)"))
     g.add_argument("--varnish-tint", type=float, default=100,
-                   help="απόχρωση βερνικιού σε %% (π.χ. 50 = ενδιάμεση/ημι-γυαλάδα)")
-    g.add_argument("--varnish", action="store_true", help="βάλε βερνίκι και χωρίς --uv")
-    g.add_argument("--no-white", action="store_true", help="χωρίς λευκό (π.χ. σε λευκή επιφάνεια)")
+                   help=tr("απόχρωση βερνικιού σε %% (π.χ. 50 = ενδιάμεση/ημι-γυαλάδα)"))
+    g.add_argument("--varnish", action="store_true", help=tr("βάλε βερνίκι και χωρίς --uv"))
+    g.add_argument("--no-white", action="store_true", help=tr("χωρίς λευκό (π.χ. σε λευκή επιφάνεια)"))
     g.add_argument("--layout", choices=["single", "pages", "files"], default="single",
-                   help="single = ΜΙΑ σελίδα με layers (Color + λευκό + βερνίκι), όπως ένα PDF από CorelDRAW: "
+                   help=tr("single = ΜΙΑ σελίδα με layers (Color + λευκό + βερνίκι), όπως ένα PDF από CorelDRAW: "
                         "τα περάσματα/ύψος τα κάνει το Flexi (ανάγλυφο = απόχρωση του spot). "
                         "pages = μία σελίδα ανά πέρασμα (χρειάζεται για διπλή όψη), "
-                        "files = ξεχωριστό PDF ανά πέρασμα, για το «Create layer job» του Flexi 21+")
+                        "files = ξεχωριστό PDF ανά πέρασμα, για το «Create layer job» του Flexi 21+"))
     g.add_argument("--varnish-page", choices=["same", "separate"], default=None,
-                   help="same = βερνίκι στην ίδια σελίδα με το χρώμα, separate = σε δική του σελίδα μετά "
+                   help=tr("same = βερνίκι στην ίδια σελίδα με το χρώμα, separate = σε δική του σελίδα μετά "
                         "(όταν χρώμα και βερνίκι βγαίνουν από την ΙΔΙΑ κεφαλή, ώστε να στεγνώσει πρώτα το χρώμα). "
-                        "Default: separate με --emboss, αλλιώς same")
-    e = p.add_argument_group("Ανάγλυφο βερνίκι (3D texture)")
+                        "Default: separate με --emboss, αλλιώς same"))
+    e = p.add_argument_group(tr("Ανάγλυφο βερνίκι (3D texture)"))
     e.add_argument("--emboss", choices=["tint", "passes", "both"],
-                   help="tint = ένα κανάλι βερνικιού με απόχρωση ανάλογη του ύψους, "
-                        "passes = μία σελίδα PDF ανά πέρασμα, both = και τα δύο")
-    e.add_argument("--emboss-levels", type=int, default=4, help="πόσα περάσματα/επίπεδα ύψους")
+                   help=tr("tint = ένα κανάλι βερνικιού με απόχρωση ανάλογη του ύψους, "
+                        "passes = μία σελίδα PDF ανά πέρασμα, both = και τα δύο"))
+    e.add_argument("--emboss-levels", type=int, default=4, help=tr("πόσα περάσματα/επίπεδα ύψους"))
     e.add_argument("--emboss-height-mm", type=float, default=None,
-                   help="μέγιστο ύψος σε mm: τα περάσματα βγαίνουν αυτόματα = ύψος / --layer-um "
-                        "(αντί για --emboss-levels). Πάνω από ~1.5 mm υπάρχει κίνδυνος ραγίσματος")
-    e.add_argument("--depth-map", help="δικός σου χάρτης ύψους (γκρι PNG, άσπρο = ψηλό)")
+                   help=tr("μέγιστο ύψος σε mm: τα περάσματα βγαίνουν αυτόματα = ύψος / --layer-um "
+                        "(αντί για --emboss-levels). Πάνω από ~1.5 mm υπάρχει κίνδυνος ραγίσματος"))
+    e.add_argument("--depth-map", help=tr("δικός σου χάρτης ύψους (γκρι PNG, άσπρο = ψηλό)"))
     e.add_argument("--emboss-base", type=float, default=20,
-                   help="ελάχιστο βερνίκι %% σε όλο το σχέδιο (το «πάτωμα» του ανάγλυφου)")
-    e.add_argument("--emboss-blur-mm", type=float, default=0.3, help="εξομάλυνση του χάρτη ύψους")
-    e.add_argument("--emboss-gamma", type=float, default=1.0, help=">1 = μόνο τα πιο φωτεινά σηκώνονται")
-    e.add_argument("--emboss-invert", action="store_true", help="αντιστρέφει τον χάρτη ύψους")
+                   help=tr("ελάχιστο βερνίκι %% σε όλο το σχέδιο (το «πάτωμα» του ανάγλυφου)"))
+    e.add_argument("--emboss-blur-mm", type=float, default=0.3, help=tr("εξομάλυνση του χάρτη ύψους"))
+    e.add_argument("--emboss-gamma", type=float, default=1.0, help=tr(">1 = μόνο τα πιο φωτεινά σηκώνονται"))
+    e.add_argument("--emboss-invert", action="store_true", help=tr("αντιστρέφει τον χάρτη ύψους"))
     e.add_argument("--emboss-from", choices=["bright", "dark", "detail", "edges"], default="bright",
-                   help="bright = ανοιχτό ψηλό, dark = σκούρο ψηλό, detail = λεπτομέρειες/υφή (φωτογραφίες), "
-                        "edges = μόνο περιγράμματα")
+                   help=tr("bright = ανοιχτό ψηλό, dark = σκούρο ψηλό, detail = λεπτομέρειες/υφή (φωτογραφίες), "
+                        "edges = μόνο περιγράμματα"))
     e.add_argument("--emboss-detail-mm", type=float, default=1.5,
-                   help="detail: μέγεθος λεπτομέρειας που σηκώνεται (μικρό = ψιλή υφή, μεγάλο = όγκοι)")
+                   help=tr("detail: μέγεθος λεπτομέρειας που σηκώνεται (μικρό = ψιλή υφή, μεγάλο = όγκοι)"))
     e.add_argument("--emboss-cut", type=float, default=0,
-                   help="%% ύψους κάτω από το οποίο μένει επίπεδο (π.χ. 15) - γλιτώνει μελάνι")
+                   help=tr("%% ύψους κάτω από το οποίο μένει επίπεδο (π.χ. 15) - γλιτώνει μελάνι"))
     e.add_argument("--emboss-ink", choices=["varnish", "white"], default="varnish",
-                   help="varnish = διάφανο ανάγλυφο ΠΑΝΩ από το χρώμα, "
-                        "white = ανάγλυφο από λευκό ΚΑΤΩ από το χρώμα (το χρώμα τυπώνεται πάνω του)")
+                   help=tr("varnish = διάφανο ανάγλυφο ΠΑΝΩ από το χρώμα, "
+                        "white = ανάγλυφο από λευκό ΚΑΤΩ από το χρώμα (το χρώμα τυπώνεται πάνω του)"))
     e.add_argument("--emboss-slope-mm", type=float, default=0,
-                   help="κάθε ψηλότερο πέρασμα μικραίνει τόσο -> ομαλές πλαγιές αντί για «σκαλοπάτια»")
+                   help=tr("κάθε ψηλότερο πέρασμα μικραίνει τόσο -> ομαλές πλαγιές αντί για «σκαλοπάτια»"))
     e.add_argument("--emboss-seal", action="store_true",
-                   help="τελευταία σελίδα: ένα πέρασμα βερνικιού σε όλο το σχέδιο για λείο/γυαλιστερό φινίρισμα")
+                   help=tr("τελευταία σελίδα: ένα πέρασμα βερνικιού σε όλο το σχέδιο για λείο/γυαλιστερό φινίρισμα"))
     e.add_argument("--layer-um", type=float, default=20,
-                   help="πάχος ενός περάσματος σε μm (μόνο για την εκτίμηση ύψους - μέτρησέ το στον εκτυπωτή σου)")
+                   help=tr("πάχος ενός περάσματος σε μm (μόνο για την εκτίμηση ύψους - μέτρησέ το στον εκτυπωτή σου)"))
     return p
 
 
@@ -910,42 +908,40 @@ def run(args):
     if args.min_dot_mm is None:
         args.min_dot_mm = 0.2 if args.uv else 0.25
     if args.lpi <= 0 or args.dpi <= 0:
-        raise UserError("Τα LPI και DPI πρέπει να είναι θετικά")
+        raise UserError(tr("Τα LPI και DPI πρέπει να είναι θετικά"))
     if not os.path.isfile(args.input):
-        raise UserError(f"Δεν βρέθηκε το αρχείο: {args.input}")
+        raise UserError(tr('Δεν βρέθηκε το αρχείο: {0}', args.input))
     if args.back_image and not os.path.isfile(args.back_image):
-        raise UserError(f"Δεν βρέθηκε η πίσω εικόνα: {args.back_image}")
+        raise UserError(tr('Δεν βρέθηκε η πίσω εικόνα: {0}', args.back_image))
     if args.depth_map and not os.path.isfile(args.depth_map):
-        raise UserError(f"Δεν βρέθηκε ο χάρτης ύψους: {args.depth_map}")
+        raise UserError(tr('Δεν βρέθηκε ο χάρτης ύψους: {0}', args.depth_map))
     # ονόματα spot: κενά στην αρχή/τέλος = το Flexi «σιωπηλά» δεν αναγνωρίζει το spot (Signs101)
-    for attr, what in (("white_name", "λευκού"), ("varnish_name", "βερνικιού")):
+    for attr, what in (("white_name", tr("λευκού")), ("varnish_name", tr("βερνικιού"))):
         val = getattr(args, attr) or ""
         if val != val.strip():
-            print(f"  ⚠ το όνομα spot {what} '{val}' είχε κενά στην αρχή/τέλος - αφαιρέθηκαν")
+            print(tr("  ⚠ το όνομα spot {0} '{1}' είχε κενά στην αρχή/τέλος - αφαιρέθηκαν", what, val))
             setattr(args, attr, val.strip())
         if not getattr(args, attr):
-            raise UserError(f"Το όνομα spot {what} είναι κενό")
+            raise UserError(tr('Το όνομα spot {0} είναι κενό', what))
         if " " in getattr(args, attr):
-            print(f"  ⚠ το όνομα spot {what} '{getattr(args, attr)}' έχει κενό μέσα: πρέπει να είναι ΑΚΡΙΒΩΣ "
-                  f"ίδιο με του Flexi, αλλιώς αντιστοίχισέ το με «Use Printer Spot Colors»")
+            print(tr("  ⚠ το όνομα spot {0} '{1}' έχει κενό μέσα: πρέπει να είναι ΑΚΡΙΒΩΣ ίδιο με του Flexi, αλλιώς αντιστοίχισέ το με «Use Printer Spot Colors»", what, getattr(args, attr)))
     if not 5 <= args.white_tint <= 100:
-        raise UserError("Η ένταση λευκού πρέπει να είναι 5-100%")
+        raise UserError(tr("Η ένταση λευκού πρέπει να είναι 5-100%"))
     if args.white_name == args.varnish_name:
-        raise UserError("Λευκό και βερνίκι δεν μπορούν να έχουν το ίδιο όνομα spot")
+        raise UserError(tr("Λευκό και βερνίκι δεν μπορούν να έχουν το ίδιο όνομα spot"))
     if args.emboss_height_mm is not None:
         if args.emboss_height_mm <= 0 or args.layer_um <= 0:
-            raise UserError("Το μέγιστο ύψος και το πάχος περάσματος πρέπει να είναι θετικά")
+            raise UserError(tr("Το μέγιστο ύψος και το πάχος περάσματος πρέπει να είναι θετικά"))
         args.emboss_levels = max(1, int(round(args.emboss_height_mm * 1000 / args.layer_um)))
-        print(f"  ύψος {args.emboss_height_mm:g} mm / {args.layer_um:g} µm ανά πέρασμα → "
-              f"{args.emboss_levels} περάσματα")
+        print(tr('  ύψος {0:g} mm / {1:g} µm ανά πέρασμα → {2} περάσματα', args.emboss_height_mm, args.layer_um, args.emboss_levels))
         if args.emboss_height_mm > 1.5:
-            print("  ⚠ πάνω από ~1.5 mm το ανάγλυφο κινδυνεύει να ραγίσει/ξεκολλήσει και να ακουμπήσει η κεφαλή")
+            print(tr("  ⚠ πάνω από ~1.5 mm το ανάγλυφο κινδυνεύει να ραγίσει/ξεκολλήσει και να ακουμπήσει η κεφαλή"))
     if args.double_sided and args.emboss:
-        raise UserError("Η διπλή όψη δεν συνδυάζεται με ανάγλυφο")
+        raise UserError(tr("Η διπλή όψη δεν συνδυάζεται με ανάγλυφο"))
     if args.double_sided and args.no_white:
-        raise UserError("Η διπλή όψη χρειάζεται λευκό (χωρίζει τις δύο όψεις)")
+        raise UserError(tr("Η διπλή όψη χρειάζεται λευκό (χωρίζει τις δύο όψεις)"))
     if args.emboss_ink == "white" and args.emboss and args.emboss != "passes":
-        raise UserError("Λευκό ανάγλυφο δουλεύει μόνο με τρόπο «passes»")
+        raise UserError(tr("Λευκό ανάγλυφο δουλεύει μόνο με τρόπο «passes»"))
     result = {}
 
     base = os.path.splitext(os.path.basename(args.input))[0]
@@ -972,7 +968,7 @@ def run(args):
     if args.max_cm:
         mx = (args.max_cm[0], args.max_cm[1] or None)
     for lvl, msg in preflight(args.input, args.width_cm, args.height_cm, args.dpi, args.remove_bg, mx):
-        print(f"  {'⚠' if lvl == 'warn' else 'ℹ'} προέλεγχος: {msg}")
+        print(tr('  {0} προέλεγχος: {1}', '⚠' if lvl == 'warn' else 'ℹ', msg))
     rgba, mask, min_area = prepare_layer(args.input, args)
     check_thin(rgba, mask, args.dpi, args.solid_above, args.thin_mm[0], args.thin_mm[1],
                aux(f"check_thin.png"))
@@ -981,7 +977,7 @@ def run(args):
     rgb_c = rgba[..., :3]
     if args.spread_mm > 0:
         rgb_c, mask_c = spread_color(rgb_c, mask, rgba[..., 3], args.solid_above, mm_to_px(args.spread_mm, args.dpi))
-        print(f"  spread: το χρώμα βγαίνει {args.spread_mm:g} mm έξω από τις συμπαγείς άκρες (το λευκό μένει)")
+        print(tr('  spread: το χρώμα βγαίνει {0:g} mm έξω από τις συμπαγείς άκρες (το λευκό μένει)', args.spread_mm))
     final = np.concatenate([rgb_c, mask_c[..., None].astype(np.float32)], -1)
     final[~mask_c, :3] = 0
 
@@ -997,8 +993,8 @@ def run(args):
         cell_px = 3.0
     white = make_white(mask, choke_px, args.white_dots, cell_px, not args.no_protect_thin)
     mask_to_png(white, aux(f"white_underbase.png"), args.dpi)
-    print(f"  λευκό underbase: choke {args.choke_mm}mm = {choke_px:.1f}px"
-          + (f", ένταση {args.white_tint:g}%" if args.white_tint < 100 else ""))
+    print(tr('  λευκό underbase: choke {0}mm = {1:.1f}px', args.choke_mm, choke_px)
+          + (tr(', ένταση {0:g}%', args.white_tint) if args.white_tint < 100 else ""))
 
     vmask = mask                                   # πού πάει βερνίκι
     shape = None
@@ -1007,16 +1003,16 @@ def run(args):
         white = shape                              # λευκό σε όλο το αυτοκόλλητο (σχέδιο + περίγραμμα)
         vmask = shape                              # το βερνίκι προστατεύει και το περίγραμμα
         mask_to_png(white, aux(f"white_underbase.png"), args.dpi)
-        print(f"  περίγραμμα αυτοκόλλητου: {args.border_mm:g} mm λευκό")
+        print(tr('  περίγραμμα αυτοκόλλητου: {0:g} mm λευκό', args.border_mm))
     back_preview = None
     if args.double_sided:
         if args.emboss:
-            raise UserError("--double-sided δεν συνδυάζεται με --emboss")
+            raise UserError(tr("--double-sided δεν συνδυάζεται με --emboss"))
         if args.no_white:
-            raise UserError("--double-sided χρειάζεται λευκό (χωρίζει τις δύο όψεις)")
+            raise UserError(tr("--double-sided χρειάζεται λευκό (χωρίζει τις δύο όψεις)"))
         h0, w0 = mask.shape
         if args.back_image:
-            print(f"  πίσω όψη: {args.back_image}")
+            print(tr('  πίσω όψη: {0}', args.back_image))
             b_rgba, b_mask, _ = prepare_layer(args.back_image, args, size=(w0, h0))
         else:
             b_rgba, b_mask = rgba, mask
@@ -1039,7 +1035,7 @@ def run(args):
         if shape is None:
             vmask = union
         white = None                               # δεν μπαίνει λευκό στη σελίδα του μπροστινού χρώματος
-        print(f"  διπλής όψης: πίσω χρώμα (καθρέφτης) → {n_w}× λευκό → μπροστά χρώμα")
+        print(tr('  διπλής όψης: πίσω χρώμα (καθρέφτης) → {0}× λευκό → μπροστά χρώμα', n_w))
     white_full = white
 
     cut_paths = None
@@ -1047,15 +1043,14 @@ def run(args):
         base_shape = shape if shape is not None else sticker_shape(mask, 1, args.dpi)
         cut_paths = cut_contour(base_shape, args.dpi, args.cut_offset_mm)
         if cut_paths:
-            print(f"  γραμμή κοπής: {len(cut_paths)} περίγραμμα(τα), spot «{args.cut_name}», "
-                  f"απόσταση {args.cut_offset_mm:+g} mm")
+            print(tr('  γραμμή κοπής: {0} περίγραμμα(τα), spot «{1}», απόσταση {2:+g} mm', len(cut_paths), args.cut_name, args.cut_offset_mm))
         else:
-            print("  ⚠ γραμμή κοπής: δεν βρέθηκε σχήμα για κόψιμο")
+            print(tr("  ⚠ γραμμή κοπής: δεν βρέθηκε σχήμα για κόψιμο"))
 
     use_varnish = args.uv or args.varnish
     if use_varnish:
         mask_to_png(vmask, aux(f"varnish.png"), args.dpi)
-        print("  UV DTF: μάσκα βερνικιού (varnish) = ίδιο σχήμα με το χρώμα")
+        print(tr("  UV DTF: μάσκα βερνικιού (varnish) = ίδιο σχήμα με το χρώμα"))
 
     varnish_gray, extra_pages, pre_pages = None, [], []
     if args.double_sided:
@@ -1063,7 +1058,7 @@ def run(args):
     white_ink = args.emboss_ink == "white"
     if args.emboss:
         if white_ink and args.emboss != "passes":
-            raise UserError("--emboss-ink white δουλεύει μόνο με --emboss passes")
+            raise UserError(tr("--emboss-ink white δουλεύει μόνο με --emboss passes"))
         # passes: το βερνίκι είναι ΜΟΝΟ στις σελίδες περασμάτων (το πέρασμα 1 είναι ήδη η βάση),
         # αλλιώς η σελ.1 θα έβαζε δεύτερη φορά βερνίκι σε όλο το σχέδιο.
         # Με λευκό ανάγλυφο κρατάμε το κανονικό βερνίκι (αν ζητήθηκε) πάνω από το χρώμα.
@@ -1098,9 +1093,8 @@ def run(args):
                 (pre_pages if white_ink else extra_pages).append((f"{ink} pass {k}", m, ink))
                 cover.append(m.sum())
             # εκτίμηση ύψους/μελανιού (όπως δείχνουν τα RIP με 2.5D)
-            print(f"  ανάγλυφο ({tag}): μέγιστο ύψος ≈ {n * args.layer_um / 1000:.2f} mm "
-                  f"({n} × {args.layer_um:g} µm), επιφάνεια μελανιού ≈ {sum(cover) * px_cm2:.0f} cm² συνολικά")
-            print("    κάλυψη ανά πέρασμα: " + ", ".join((f"{c / total_px * 100:.1f}%" if c < total_px / 100 else f"{c / total_px * 100:.0f}%") for c in cover))
+            print(tr('  ανάγλυφο ({0}): μέγιστο ύψος ≈ {1:.2f} mm ({2} × {3:g} µm), επιφάνεια μελανιού ≈ {4:.0f} cm² συνολικά', tag, n * args.layer_um / 1000, n, args.layer_um, sum(cover) * px_cm2))
+            print(tr("    κάλυψη ανά πέρασμα: ") + ", ".join((f"{c / total_px * 100:.1f}%" if c < total_px / 100 else f"{c / total_px * 100:.0f}%") for c in cover))
             if white_ink:
                 white = None                # το 1ο λευκό πέρασμα είναι ήδη το underbase
         if args.emboss_seal:
@@ -1111,18 +1105,18 @@ def run(args):
                 extra_pages.append((f"{args.varnish_name} seal", vmask.copy(), args.varnish_name))
         save_rgba(relief_preview(final[..., :3], mask, q, args.dpi),
                   aux(f"preview_relief.png"), args.dpi)
-        print(f"  ανάγλυφο: {n} επίπεδα, πηγή '{args.emboss_from}', τρόπος '{args.emboss}'"
-              + (", + σφράγισμα βερνικιού" if args.emboss_seal else ""))
+        print(tr("  ανάγλυφο: {0} επίπεδα, πηγή '{1}', τρόπος '{2}'", n, args.emboss_from, args.emboss)
+              + (tr(", + σφράγισμα βερνικιού") if args.emboss_seal else ""))
 
     if args.white_passes > 1 and not args.no_white and white_full is not None:
         extra_w = [(f"{args.white_name} opacity {k}", white_full.copy(), args.white_name)
                    for k in range(1, args.white_passes)]
         pre_pages = extra_w + pre_pages            # πρώτα το επιπλέον λευκό, μετά (αν υπάρχει) το ανάγλυφο
-        print(f"  λευκό: {args.white_passes} περάσματα (+{len(extra_w)} σελίδες πριν το χρώμα)")
+        print(tr('  λευκό: {0} περάσματα (+{1} σελίδες πριν το χρώμα)', args.white_passes, len(extra_w)))
 
     layout = args.layout
     if layout == "single" and args.double_sided:
-        print("  ℹ διπλή όψη: πίσω και μπροστά χρώμα δεν χωράνε σε μία σελίδα → βγαίνει σε σελίδες")
+        print(tr("  ℹ διπλή όψη: πίσω και μπροστά χρώμα δεν χωράνε σε μία σελίδα → βγαίνει σε σελίδες"))
         layout = "pages"
     white_gray = None
     if layout == "single":
@@ -1130,8 +1124,7 @@ def run(args):
         # Color + λευκό + βερνίκι ως layers. Επιπλέον περάσματα/ύψος = ρύθμιση στο Flexi.
         pre_pages, extra_pages = [], []
         if args.white_passes > 1:
-            print(f"  ℹ μία σελίδα: τα {args.white_passes} περάσματα λευκού τα ρυθμίζεις στο Flexi "
-                  f"(ή διάλεξε «πολλές σελίδες»)")
+            print(tr('  ℹ μία σελίδα: τα {0} περάσματα λευκού τα ρυθμίζεις στο Flexi (ή διάλεξε «πολλές σελίδες»)', args.white_passes))
         if args.emboss in ("passes", "both"):
             # ύψος ως απόχρωση του spot: k περάσματα από τα N → k/N (το 1/N = ένα πέρασμα = βάση)
             relief_mask = (shape if shape is not None else make_choked(mask, choke_px)) if white_ink else mask
@@ -1142,8 +1135,7 @@ def run(args):
             else:
                 varnish_gray, use_varnish = lv, False
             ink_name = args.white_name if white_ink else args.varnish_name
-            print(f"  μία σελίδα: ανάγλυφο ως απόχρωση του {ink_name}: 100% = {n} περάσματα, "
-                  f"{100 / n:.0f}% = 1 πέρασμα → στο Flexi βάλε το {ink_name} να τυπώνει {n} φορές")
+            print(tr('  μία σελίδα: ανάγλυφο ως απόχρωση του {0}: 100% = {1} περάσματα, {2:.0f}% = 1 πέρασμα → στο Flexi βάλε το {3} να τυπώνει {4} φορές', ink_name, n, 100 / n, ink_name, n))
 
     varnish_page = args.varnish_page or ("separate" if (args.emboss or args.double_sided) else "same")
     if layout == "single":
@@ -1182,7 +1174,7 @@ def run(args):
             result["eps"] = eps_files
             if not want_pdf:
                 result["pdf"] = eps_files[len(pre_pages)] if len(eps_files) > 1 else eps_files[0]
-            print(f"  EPS ({len(eps_files)} αρχείο/α, με τη σειρά εκτύπωσης): "
+            print(tr('  EPS ({0} αρχείο/α, με τη σειρά εκτύπωσης): ', len(eps_files))
                   + ", ".join(os.path.basename(e) for e in eps_files))
         if not want_pdf:
             pass
@@ -1191,10 +1183,10 @@ def run(args):
                                     args.white_name, args.varnish_name)
             result["pdf"] = files[len(pre_pages)]
             result["files"] = files
-            print(f"  {len(files)} αρχεία PDF με τη σειρά εκτύπωσης:")
+            print(tr('  {0} αρχεία PDF με τη σειρά εκτύπωσης:', len(files)))
             for f_ in files:
                 print(f"    {os.path.basename(f_)}")
-            print("  Flexi 21+: Production Manager → διάλεξε όλα με τη σειρά → δεξί κλικ «Create layer job»")
+            print(tr("  Flexi 21+: Production Manager → διάλεξε όλα με τη σειρά → δεξί κλικ «Create layer job»"))
         else:
             pdf_path = os.path.join(outdir, f"{base}_flexi.pdf")
             result["pdf"] = pdf_path
@@ -1214,16 +1206,16 @@ def run(args):
                 else:
                     result["pdf"] = made[0]
             result["ai"] = made
-            print(f"  Illustrator: {', '.join(os.path.basename(m) for m in made)} (ανοίγει στο Illustrator και σε RIP με AI)")
-        parts = ([f"{len(pre_pages)} σελίδες πριν (λευκό/πίσω όψη)"] if pre_pages else []) + ["Color"] + \
+            print(tr('  Illustrator: {0} (ανοίγει στο Illustrator και σε RIP με AI)', ', '.join(os.path.basename(m) for m in made)))
+        parts = ([tr('{0} σελίδες πριν (λευκό/πίσω όψη)', len(pre_pages))] if pre_pages else []) + ["Color"] + \
                 ([] if (args.no_white or white is None) else [f"{args.white_name} (overprint)"]) + \
-                ([f"{args.white_name} ανάγλυφο (overprint)"] if (white_gray is not None and not args.no_white) else []) + \
-                ([f"{args.varnish_name} " + ("ανάγλυφο" if varnish_gray is not None else f"{args.varnish_tint:g}%")
+                ([tr('{0} ανάγλυφο (overprint)', args.white_name)] if (white_gray is not None and not args.no_white) else []) + \
+                ([f"{args.varnish_name} " + (tr("ανάγλυφο") if varnish_gray is not None else f"{args.varnish_tint:g}%")
                   + " (overprint)"] if (use_varnish or varnish_gray is not None) else [])
         if extra_pages:
-            parts.append(f"+{len(extra_pages)} σελίδες βερνικιού μετά")
+            parts.append(tr('+{0} σελίδες βερνικιού μετά', len(extra_pages)))
         if layout != "files" and want_pdf:
-            print(f"  PDF Flexi ({'1 σελίδα' if not (pre_pages or extra_pages) else f'{len(pre_pages) + 1 + len(extra_pages)} σελίδες'}): "
+            print(f"  PDF Flexi ({tr('1 σελίδα') if not (pre_pages or extra_pages) else tr('{0} σελίδες', len(pre_pages) + 1 + len(extra_pages))}): "
               f"{' + '.join(parts)}")
 
     h, w = mask.shape
@@ -1247,17 +1239,16 @@ def run(args):
               aux(f"preview_transparent.png"), args.dpi)
 
     if not args.no_pdf:
-        spots = ([] if args.no_white else [f"{args.white_name} → Λευκό"]) + \
-                ([f"{args.cut_name} → γραμμή κοπής"] if cut_paths else []) + \
-                ([f"{args.varnish_name} → Βερνίκι"] if (use_varnish or varnish_gray is not None or any(
+        spots = ([] if args.no_white else [tr('{0} → Λευκό', args.white_name)]) + \
+                ([tr('{0} → γραμμή κοπής', args.cut_name)] if cut_paths else []) + \
+                ([tr('{0} → Βερνίκι', args.varnish_name)] if (use_varnish or varnish_gray is not None or any(
                     (not isinstance(p_, dict)) and len(p_) > 2 and p_[2] == args.varnish_name
                     for p_ in pre_pages + extra_pages)) else [])
-        print("  ☐ Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint» · τσέκαρε «Use Printer Spot Colors» ("
-              + ", ".join(spots) + ") · color mode με λευκό/βερνίκι (π.χ. CMYKWV)")
+        print(tr("  ☐ Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint» · τσέκαρε «Use Printer Spot Colors» (")
+              + ", ".join(spots) + tr(") · color mode με λευκό/βερνίκι (π.χ. CMYKWV)"))
     if args.keep != "all":
-        print(f"  (κρατήθηκε μόνο {'το PDF' if args.keep == 'pdf' else 'το PDF + προεπισκοπήσεις'}· "
-              f"μάσκες/περάσματα PNG: --keep all)")
-    print(f"✔ έτοιμο → {outdir}")
+        print(tr('  (κρατήθηκε μόνο {0}· μάσκες/περάσματα PNG: --keep all)', tr('το PDF') if args.keep == 'pdf' else tr('το PDF + προεπισκοπήσεις')))
+    print(tr('✔ έτοιμο → {0}', outdir))
     return result
 
 

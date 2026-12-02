@@ -8,7 +8,7 @@ set MANUAL=
 if exist "Εγχειρίδιο_DTF_Studio.html" set MANUAL=--add-data "Εγχειρίδιο_DTF_Studio.html;."
 python -m PyInstaller --noconfirm --clean --onefile --windowed --name DTF_Studio ^
   --icon dtf_studio.ico --add-data "dtf_studio.ico;." --add-data "README.md;." --add-data "README.el.md;." %MANUAL% ^
-  --hidden-import dtf_halftone --hidden-import relief_calibration --hidden-import flexi_pdf --hidden-import gangsheet --hidden-import ai_suggest --hidden-import ai_assistant ^
+  --hidden-import dtf_halftone --hidden-import relief_calibration --hidden-import flexi_pdf --hidden-import gangsheet --hidden-import ai_suggest --hidden-import ai_assistant --hidden-import i18n --hidden-import lang_en ^
   --exclude-module matplotlib --exclude-module pandas --exclude-module IPython ^
   dtf_studio.py
 echo.

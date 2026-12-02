@@ -10,9 +10,10 @@ import urllib.error
 import urllib.request
 
 import ai_suggest as S
+from i18n import tr
 
 SYSTEM_PROMPT = (
-    "Είσαι ο βοηθός της εφαρμογής DTF Studio. Απαντάς ΣΥΝΤΟΜΑ, στα ελληνικά, πρακτικά. "
+    tr("Είσαι ο βοηθός της εφαρμογής DTF Studio. Απαντάς ΣΥΝΤΟΜΑ, στα ελληνικά, πρακτικά. "
     "Η εφαρμογή ετοιμάζει εικόνες για εκτύπωση: DTF ρούχων (εκτυπωτής με ρολό 60 cm, Flexi) και UV DTF / "
     "απευθείας UV στον Grando UV 6090 (Flexi, κεφαλή 1 = λευκό, κεφαλή 2 = CMYK + βερνίκι). "
     "Λειτουργίες: DTF ρούχα (halftone, λευκό με choke, χωρίς βερνίκι/ανάγλυφο), Φύλλο DTF σε ρολό (gang sheet), "
@@ -23,7 +24,7 @@ SYSTEM_PROMPT = (
     "τελικό μέγεθος, ανάγλυφο έως ~1-1.5 mm. Spot ονόματα: βερνίκι RDG_GLOSS, λευκό όπως στο Flexi. "
     "Στο Flexi «RIP & Print»: ξετσέκαρε «Ignore overprint», τσέκαρε «Use Printer Spot Colors», color mode με "
     "λευκό/βερνίκι (π.χ. CMYKWV). Στην οθόνη το λευκό/βερνίκι φαίνονται πάνω από το χρώμα: είναι μόνο εμφάνιση. "
-    "Μορφές: PDF, AI, EPS. Αν δεν ξέρεις κάτι σίγουρα, πες το και πρότεινε δοκιμή σε μικρό κομμάτι."
+    "Μορφές: PDF, AI, EPS. Αν δεν ξέρεις κάτι σίγουρα, πες το και πρότεινε δοκιμή σε μικρό κομμάτι.")
 )
 
 
@@ -45,22 +46,22 @@ def _ollama_native(cfg, body, timeout):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
-        raise S.AIError(f"Σφάλμα από το Ollama ({e.code}): {e.read().decode('utf-8', 'replace')[:300]}") from e
+        raise S.AIError(tr('Σφάλμα από το Ollama ({0}): {1}', e.code, e.read().decode('utf-8', 'replace')[:300])) from e
     except urllib.error.URLError as e:
         if isinstance(e.reason, TimeoutError):
-            raise S.AIError(f"Δεν απάντησε σε {int(timeout)} δευτερόλεπτα (βαρύ μοντέλο για τον υπολογιστή;)") from e
+            raise S.AIError(tr('Δεν απάντησε σε {0} δευτερόλεπτα (βαρύ μοντέλο για τον υπολογιστή;)', int(timeout))) from e
         raise S.AIError(S._not_running_msg(cfg, host)) from e
     except (TimeoutError, OSError) as e:
-        raise S.AIError(f"Δεν απάντησε σε {int(timeout)} δευτερόλεπτα (βαρύ μοντέλο για τον υπολογιστή;)") from e
+        raise S.AIError(tr('Δεν απάντησε σε {0} δευτερόλεπτα (βαρύ μοντέλο για τον υπολογιστή;)', int(timeout))) from e
 
 
 def chat(question, image_path=None, cfg=None, timeout=300.0):
     """Μία ερώτηση (προαιρετικά με εικόνα). Επιστρέφει το κείμενο της απάντησης."""
     cfg = cfg or S.load_config()
     if not cfg.get("model"):
-        raise S.AIError("Δεν έχει οριστεί μοντέλο: Ρυθμίσεις → Ρυθμίσεις AI…")
+        raise S.AIError(tr("Δεν έχει οριστεί μοντέλο: Ρυθμίσεις → Ρυθμίσεις AI…"))
     if S.SOURCES[cfg["source"]][2] and not cfg.get("key", "").strip():
-        raise S.AIError(f"Λείπει το κλειδί για {S.SOURCES[cfg['source']][0]}: Ρυθμίσεις → Ρυθμίσεις AI…")
+        raise S.AIError(tr('Λείπει το κλειδί για {0}: Ρυθμίσεις → Ρυθμίσεις AI…', S.SOURCES[cfg['source']][0]))
     img64 = S._png_b64(image_path)[0] if image_path else None
     if cfg["source"] == "ollama":
         msg = {"role": "user", "content": question}
@@ -81,4 +82,4 @@ def chat(question, image_path=None, cfg=None, timeout=300.0):
     try:
         return (d["choices"][0]["message"]["content"] or "").strip()
     except (KeyError, IndexError, TypeError) as e:
-        raise S.AIError(f"Απρόσμενη απάντηση: {str(d)[:200]}") from e
+        raise S.AIError(tr('Απρόσμενη απάντηση: {0}', str(d)[:200])) from e

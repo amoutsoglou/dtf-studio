@@ -14,7 +14,8 @@ Output: PDF / AI / EPS with **Separation spot colours** (White, RDG_GLOSS, CutCo
 layers, ready for Flexi's "Use Printer Spot Colors". Optional AI assistant via a local
 [Ollama](https://ollama.com) model or [9router](https://www.npmjs.com/package/9router).
 
-> The application's interface is currently in Greek; an English UI is in preparation.
+The interface is available in **English** (default) and **Greek**: Settings → Language / Γλώσσα (restart to apply),
+or set the environment variable `DTF_LANG=el`.
 
 ## Installation
 1. Python 3.9+ from python.org (tick "Add to PATH").

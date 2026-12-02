@@ -12,7 +12,7 @@
 - **Garment colour → white strength, colour spread, CutContour cut line, pre-print check.**
 
 ## Ideas for later
-- English user interface (in preparation).
+- ~~English user interface~~ done (Settings → Language).
 - Gang sheet order from text (AI): "2 logos back 28 cm, 6 chest 9 cm" → gang sheet rows.
 - TIFF CMYK + White for RIPs that want TIFF.
 - Dedicated models (not Ollama): background removal (BiRefNet), upscaling (Real-ESRGAN), depth map (Depth-Anything).

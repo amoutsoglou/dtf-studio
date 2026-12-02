@@ -26,6 +26,7 @@ import tempfile
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from i18n import tr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flexi_pdf import write_flexi_pdf
@@ -55,20 +56,20 @@ def preview_path(out):
 
 
 def build_parser():
-    p = argparse.ArgumentParser(description="PDF βαθμονόμησης ύψους ανάγλυφου για Flexi")
+    p = argparse.ArgumentParser(description=tr("PDF βαθμονόμησης ύψους ανάγλυφου για Flexi"))
     p.add_argument("--ink", choices=["varnish", "white"], default="varnish",
-                   help="varnish = περάσματα βερνικιού μετά το χρώμα, white = περάσματα λευκού πριν το χρώμα")
-    p.add_argument("--steps", type=int, default=10, help="πόσα βήματα (= μέγιστα περάσματα)")
-    p.add_argument("--square-mm", type=float, default=15, help="πλευρά κάθε τετραγώνου σε mm")
-    p.add_argument("--gap-mm", type=float, default=6, help="κενό ανάμεσα στα τετράγωνα")
-    p.add_argument("--per-row", type=int, default=5, help="τετράγωνα ανά σειρά")
+                   help=tr("varnish = περάσματα βερνικιού μετά το χρώμα, white = περάσματα λευκού πριν το χρώμα"))
+    p.add_argument("--steps", type=int, default=10, help=tr("πόσα βήματα (= μέγιστα περάσματα)"))
+    p.add_argument("--square-mm", type=float, default=15, help=tr("πλευρά κάθε τετραγώνου σε mm"))
+    p.add_argument("--gap-mm", type=float, default=6, help=tr("κενό ανάμεσα στα τετράγωνα"))
+    p.add_argument("--per-row", type=int, default=5, help=tr("τετράγωνα ανά σειρά"))
     p.add_argument("--dpi", type=int, default=300)
     p.add_argument("--white-name", default="White")
     p.add_argument("--varnish-name", default="RDG_GLOSS")
     p.add_argument("--layout", choices=["single", "pages"], default="single",
-                   help="single = ΜΙΑ σελίδα: το τετράγωνο k έχει απόχρωση k/N στο spot (το Flexi τυπώνει το "
-                        "spot N φορές) - ίδια λογική με το ανάγλυφο του dtf_halftone. pages = μία σελίδα ανά πέρασμα")
-    p.add_argument("-o", "--out", default=None, help="αρχείο PDF εξόδου")
+                   help=tr("single = ΜΙΑ σελίδα: το τετράγωνο k έχει απόχρωση k/N στο spot (το Flexi τυπώνει το "
+                        "spot N φορές) - ίδια λογική με το ανάγλυφο του dtf_halftone. pages = μία σελίδα ανά πέρασμα"))
+    p.add_argument("-o", "--out", default=None, help=tr("αρχείο PDF εξόδου"))
     return p
 
 
@@ -150,17 +151,13 @@ def run(args):
 
     print(f"✔ {out}")
     if args.layout == "single":
-        print(f"  μέγεθος {W / dpi * 25.4:.0f} x {H / dpi * 25.4:.0f} mm, 1 σελίδα: Color + {ink_name} "
-              f"με απόχρωση k/{n} ({100 / n:.0f}% = 1 πέρασμα)")
-        print(f"  Στο Flexi βάλε το {ink_name} να τυπώνει {n} φορές. Μέτρα το τετράγωνο {n}x, αφαίρεσε το "
-              f"υπόστρωμα, διαίρεσε με {n} → «Πάχος περάσματος». Αν τα τετράγωνα δεν ανεβαίνουν σκαλί-σκαλί, "
-              f"το Flexi δεν μετατρέπει την απόχρωση σε ύψος → χρησιμοποίησε «πολλές σελίδες»")
+        print(tr('  μέγεθος {0:.0f} x {1:.0f} mm, 1 σελίδα: Color + {2} με απόχρωση k/{3} ({4:.0f}% = 1 πέρασμα)', W / dpi * 25.4, H / dpi * 25.4, ink_name, n, 100 / n))
+        print(tr('  Στο Flexi βάλε το {0} να τυπώνει {1} φορές. Μέτρα το τετράγωνο {2}x, αφαίρεσε το υπόστρωμα, διαίρεσε με {3} → «Πάχος περάσματος». Αν τα τετράγωνα δεν ανεβαίνουν σκαλί-σκαλί, το Flexi δεν μετατρέπει την απόχρωση σε ύψος → χρησιμοποίησε «πολλές σελίδες»', ink_name, n, n, n))
     else:
-        order = (f"{n} σελίδες {ink_name} → νούμερα (Color + White)" if args.ink == "white"
-                 else f"νούμερα (Color + White) → {n} σελίδες {ink_name}")
-        print(f"  μέγεθος {W / dpi * 25.4:.0f} x {H / dpi * 25.4:.0f} mm, σειρά σελίδων: {order}")
-        print("  Τύπωσε ΟΛΕΣ τις σελίδες στην ίδια θέση. Μέτρα το τετράγωνο "
-              f"{n}x, αφαίρεσε το υπόστρωμα, διαίρεσε με {n} → --layer-um")
+        order = (tr('{0} σελίδες {1} → νούμερα (Color + White)', n, ink_name) if args.ink == "white"
+                 else tr('νούμερα (Color + White) → {0} σελίδες {1}', n, ink_name))
+        print(tr('  μέγεθος {0:.0f} x {1:.0f} mm, σειρά σελίδων: {2}', W / dpi * 25.4, H / dpi * 25.4, order))
+        print(tr('  Τύπωσε ΟΛΕΣ τις σελίδες στην ίδια θέση. Μέτρα το τετράγωνο {0}x, αφαίρεσε το υπόστρωμα, διαίρεσε με {1} → --layer-um', n, n))
     return out
 
 

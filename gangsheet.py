@@ -19,6 +19,7 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy.signal import fftconvolve
+from i18n import tr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dtf_halftone as E
@@ -49,7 +50,7 @@ def _piece(path, width_cm, args):
     occ = mask | (white if white is not None else False)
     ys, xs = np.where(occ)
     if not len(ys):
-        raise E.UserError(f"Το σχέδιο {os.path.basename(path)} βγήκε άδειο (μήπως αφαιρέθηκε όλο ως φόντο;)")
+        raise E.UserError(tr('Το σχέδιο {0} βγήκε άδειο (μήπως αφαιρέθηκε όλο ως φόντο;)', os.path.basename(path)))
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     rgb = (np.clip(rgb_f[y0:y1, x0:x1], 0, 1) * 255 + 0.5).astype(np.uint8)
     m = mask[y0:y1, x0:x1]
@@ -111,7 +112,7 @@ def nest(pieces, copies, cols, max_rows, cell_px, gap_px, rotate=True):
                 placed.append((pid, gx, gy, rot))
                 break
             if not placed:
-                raise E.UserError(f"Το «{pieces[pid]['name']}» δεν χωράει στο ρολό (πολύ φαρδύ ή πολύ ψηλό)")
+                raise E.UserError(tr('Το «{0}» δεν χωράει στο ρολό (πολύ φαρδύ ή πολύ ψηλό)', pieces[pid]['name']))
             sheets.append((used, placed))                # γέμισε το φύλλο → νέο
             grid, used, placed = np.zeros((max_rows, cols), np.float32), 0, []
     if placed:
@@ -123,11 +124,11 @@ def build(items, args, roll_cm=60.0, gap_mm=5.0, margin_mm=5.0, max_len_cm=None,
           out_path=None, fmt="pdf"):
     """items: [(path, width_cm, copies)]. Γράφει το φύλλο (PDF/AI) και μια εικόνα προεπισκόπησης."""
     if not items:
-        raise E.UserError("Δεν δόθηκαν σχέδια")
+        raise E.UserError(tr("Δεν δόθηκαν σχέδια"))
     dpi = args.dpi
     for p, w, _ in items:
         for lvl, msg in E.preflight(p, w, None, args.dpi, args.remove_bg, (roll_cm - 2 * margin_mm / 10, None)):
-            print(f"  {'⚠' if lvl == 'warn' else 'ℹ'} προέλεγχος {os.path.basename(p)}: {msg}")
+            print(tr('  {0} προέλεγχος {1}: {2}', '⚠' if lvl == 'warn' else 'ℹ', os.path.basename(p), msg))
     pieces = [_piece(p, w, args) for p, w, _ in items]
     dpi = pieces[0]["dpi"]                                 # (αν μειώθηκε για μνήμη)
     copies = [max(1, int(n)) for _, _, n in items]
@@ -138,8 +139,7 @@ def build(items, args, roll_cm=60.0, gap_mm=5.0, margin_mm=5.0, max_len_cm=None,
     cols = (roll_px - 2 * margin_px) // cell_px
     max_rows = int((max_len_cm / 2.54 * dpi) // cell_px) if max_len_cm else int(sum(
         (max(p["mask"].shape) + 2 * gap_px) * n for p, n in zip(pieces, copies)) // cell_px + 10)
-    print(f"  τοποθέτηση: ρολό {roll_cm:g} cm, κενό {gap_mm:g} mm, περιθώριο {margin_mm:g} mm, "
-          f"{sum(copies)} κομμάτια από {len(pieces)} σχέδια")
+    print(tr('  τοποθέτηση: ρολό {0:g} cm, κενό {1:g} mm, περιθώριο {2:g} mm, {3} κομμάτια από {4} σχέδια', roll_cm, gap_mm, margin_mm, sum(copies), len(pieces)))
     sheets, pads = nest(pieces, copies, cols, max_rows, cell_px, gap_px, rotate)
 
     # από πλέγμα σε pixels του φύλλου (πάνω αριστερά της εικόνας κάθε κομματιού)
@@ -155,14 +155,13 @@ def build(items, args, roll_cm=60.0, gap_mm=5.0, margin_mm=5.0, max_len_cm=None,
     write_gang_pdf(out_path, pieces, out_sheets, roll_px, dpi, args.white_name, no_white=args.no_white,
                    white_tint=float(np.clip(getattr(args, "white_tint", 100) / 100.0, 0.05, 1)))
     if getattr(args, "white_tint", 100) < 100 and not args.no_white:
-        print(f"  λευκό underbase: {args.white_tint:g}% (ανοιχτό/λευκό ύφασμα)")
+        print(tr('  λευκό underbase: {0:g}% (ανοιχτό/λευκό ύφασμα)', args.white_tint))
     if getattr(args, "spread_mm", 0) > 0:
-        print(f"  spread χρώματος: {args.spread_mm:g} mm")
+        print(tr('  spread χρώματος: {0:g} mm', args.spread_mm))
     total_cm = sum(h for h, _ in out_sheets) / dpi * 2.54
     ink_area = sum(int(pieces[pid]["mask"].sum()) for _, pl in out_sheets for pid, *_ in pl) / dpi ** 2 * 6.4516
     film_area = roll_cm * total_cm
-    print(f"  φύλλα: {len(out_sheets)} · μήκος film ≈ {total_cm:.1f} cm (ρολό {roll_cm:g} cm) · "
-          f"κάλυψη σχεδίων ≈ {ink_area / film_area * 100:.0f}% του film")
+    print(tr('  φύλλα: {0} · μήκος film ≈ {1:.1f} cm (ρολό {2:g} cm) · κάλυψη σχεδίων ≈ {3:.0f}% του film', len(out_sheets), total_cm, roll_cm, ink_area / film_area * 100))
     result = {"pdf": out_path, "outdir": os.path.dirname(out_path), "length_cm": total_cm}
     if fmt in ("ai", "both"):
         import shutil
@@ -196,17 +195,17 @@ def build(items, args, roll_cm=60.0, gap_mm=5.0, margin_mm=5.0, max_len_cm=None,
     os.makedirs(pdir, exist_ok=True)
     result["sheet_preview"] = os.path.join(pdir, "gang_sheet_preview.png")
     prev.save(result["sheet_preview"])
-    print(f"✔ έτοιμο → {result['pdf']}")
+    print(tr('✔ έτοιμο → {0}', result['pdf']))
     return result
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Φύλλο DTF (gang sheet) για ρολό film")
-    p.add_argument("items", nargs="+", help="αρχείο:πλάτος_cm:κομμάτια (π.χ. logo.png:28:2)")
+    p = argparse.ArgumentParser(description=tr("Φύλλο DTF (gang sheet) για ρολό film"))
+    p.add_argument("items", nargs="+", help=tr("αρχείο:πλάτος_cm:κομμάτια (π.χ. logo.png:28:2)"))
     p.add_argument("--roll-cm", type=float, default=60)
     p.add_argument("--gap-mm", type=float, default=5)
     p.add_argument("--margin-mm", type=float, default=5)
-    p.add_argument("--max-len-cm", type=float, default=None, help="μέγιστο μήκος φύλλου (μετά νέο φύλλο)")
+    p.add_argument("--max-len-cm", type=float, default=None, help=tr("μέγιστο μήκος φύλλου (μετά νέο φύλλο)"))
     p.add_argument("--no-rotate", action="store_true")
     p.add_argument("-o", "--out", default=None)
     p.add_argument("--format", choices=["pdf", "ai", "both"], default="pdf")
@@ -215,7 +214,7 @@ def main(argv=None):
     for it in ns.items:
         parts = it.rsplit(":", 2)
         if len(parts) != 3:
-            sys.exit(f"✖ «{it}»: γράψε αρχείο:πλάτος_cm:κομμάτια")
+            sys.exit(tr('✖ «{0}»: γράψε αρχείο:πλάτος_cm:κομμάτια', it))
         items.append((parts[0], float(parts[1].replace(",", ".")), int(parts[2])))
     args = E.build_parser().parse_args([items[0][0], "--remove-bg", "auto"] + rest)
     try:

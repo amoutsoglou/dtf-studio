@@ -13,6 +13,7 @@ import threading
 import traceback
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
+from i18n import tr, LANG, LANGUAGES
 
 APP_NAME = "DTF Studio"
 APP_VERSION = "1.0"
@@ -25,7 +26,7 @@ sys.path.insert(0, BASE_DIR)
 
 SETTINGS_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "DTF_Studio")
 SETTINGS_FILE = os.path.join(SETTINGS_DIR, "settings.json")
-IMG_TYPES = [("Εικόνες", "*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp"), ("Όλα", "*.*")]
+IMG_TYPES = [(tr("Εικόνες"), "*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp"), (tr("Όλα"), "*.*")]
 
 # ----------------------------------------------------------------------------
 # Έτοιμες λειτουργίες (presets). Ό,τι δεν αναφέρεται κρατάει την τρέχουσα τιμή.
@@ -33,36 +34,36 @@ IMG_TYPES = [("Εικόνες", "*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp"),
 COMMON_OFF = dict(emboss="", double_sided=False, back_image="", depth_map="", knockout="", shape="round",
                   mode="am", lpi="", white_passes="1", no_white=False, emboss_invert=False, layout="single")
 MODES = [
-    ("dtf", "DTF ρούχα (halftone)",
-     "Εκτυπωτής DTF ρούχων: κουκκίδες στα fades, λευκό με choke. Χωρίς ανάγλυφο, βερνίκι και διπλή όψη "
-     "(ο DTF ρούχων δεν τα έχει).",
+    ("dtf", tr("DTF ρούχα (halftone)"),
+     tr("Εκτυπωτής DTF ρούχων: κουκκίδες στα fades, λευκό με choke. Χωρίς ανάγλυφο, βερνίκι και διπλή όψη "
+     "(ο DTF ρούχων δεν τα έχει)."),
      dict(COMMON_OFF, uv=False, remove_bg="auto", width_cm="28", border_mm="0", varnish=False, lpi="35",
           varnish_page="auto", emboss_seal=False)),
-    ("gang", "Φύλλο DTF σε ρολό (gang sheet)",
-     "Πολλά σχέδια/κομμάτια σε ένα ρολό (π.χ. 60 cm) με βάση το σχήμα τους → λιγότερο film. "
-     "Πλάτος και τεμάχια ανά σχέδιο: διπλό κλικ στη λίστα.",
+    ("gang", tr("Φύλλο DTF σε ρολό (gang sheet)"),
+     tr("Πολλά σχέδια/κομμάτια σε ένα ρολό (π.χ. 60 cm) με βάση το σχήμα τους → λιγότερο film. "
+     "Πλάτος και τεμάχια ανά σχέδιο: διπλό κλικ στη λίστα."),
      dict(COMMON_OFF, uv=False, remove_bg="auto", width_cm="28", border_mm="0", varnish=False, lpi="35",
           varnish_page="auto", emboss_seal=False)),
-    ("sticker", "Αυτοκόλλητο UV DTF",
-     "Λευκό → χρώμα → βερνίκι, λευκό περίγραμμα, χωρίς φόντο.",
+    ("sticker", tr("Αυτοκόλλητο UV DTF"),
+     tr("Λευκό → χρώμα → βερνίκι, λευκό περίγραμμα, χωρίς φόντο."),
      dict(COMMON_OFF, uv=True, remove_bg="auto", width_cm="8", border_mm="3", varnish=True,
           varnish_page="auto")),
-    ("sticker_relief", "Αυτοκόλλητο με ανάγλυφο",
-     "Λευκά περάσματα για ύψος → χρώμα → βερνίκι. Κάνε πρώτα δοκιμή: το film δεν αγαπάει πολύ ύψος.",
+    ("sticker_relief", tr("Αυτοκόλλητο με ανάγλυφο"),
+     tr("Λευκά περάσματα για ύψος → χρώμα → βερνίκι. Κάνε πρώτα δοκιμή: το film δεν αγαπάει πολύ ύψος."),
      dict(COMMON_OFF, uv=True, remove_bg="auto", width_cm="8", border_mm="3", varnish=True,
           emboss="passes", emboss_levels="6", emboss_ink="white", emboss_from="bright", emboss_seal=True,
           varnish_page="auto")),
-    ("photo_relief", "Φωτογραφία με ανάγλυφο (τραπέζι)",
-     "Απευθείας στο τραπέζι (ξύλο, plexi, πλακάκι). Ύψος από τις λεπτομέρειες της φωτογραφίας.",
+    ("photo_relief", tr("Φωτογραφία με ανάγλυφο (τραπέζι)"),
+     tr("Απευθείας στο τραπέζι (ξύλο, plexi, πλακάκι). Ύψος από τις λεπτομέρειες της φωτογραφίας."),
      dict(COMMON_OFF, uv=False, remove_bg="", width_cm="20", border_mm="0", varnish=False,
           emboss="passes", emboss_levels="8", emboss_ink="white", emboss_from="detail", emboss_seal=True,
           varnish_page="auto")),
-    ("double", "Διπλής όψης (διάφανα)",
-     "Χρώμα πίσω (καθρέφτης) → λευκό → χρώμα μπροστά → βερνίκι. Για γυαλί, ακρυλικό, βιτρίνες.",
+    ("double", tr("Διπλής όψης (διάφανα)"),
+     tr("Χρώμα πίσω (καθρέφτης) → λευκό → χρώμα μπροστά → βερνίκι. Για γυαλί, ακρυλικό, βιτρίνες."),
      dict(COMMON_OFF, uv=True, remove_bg="auto", width_cm="8", border_mm="3", varnish=True,
           double_sided=True, white_passes="2", varnish_page="auto", layout="pages")),
-    ("calib", "Βαθμονόμηση ύψους",
-     "PDF δοκιμής: τετράγωνα 1×…N× περάσματα. Μέτρα το ύψος → µm ανά πέρασμα.",
+    ("calib", tr("Βαθμονόμηση ύψους"),
+     tr("PDF δοκιμής: τετράγωνα 1×…N× περάσματα. Μέτρα το ύψος → µm ανά πέρασμα."),
      {}),
 ]
 
@@ -76,47 +77,47 @@ DEFAULTS = dict(
     emboss_height_mm="", keep="pdf", dot_gain="0", fmt="pdf",
     roll_cm="60", gap_mm="5", max_len_cm="", rotate=True,
     dpi="300", calib_steps="10", calib_ink="white", mode_key="sticker", layout="single",
-    show_adv=False, garment="dark", spread_mm="0", cut_contour=False, cut_offset_mm="0",
+    show_adv=False, lang=LANG, garment="dark", spread_mm="0", cut_contour=False, cut_offset_mm="0",
 )
-NOT_PER_MACHINE = ("show_adv",)
+NOT_PER_MACHINE = ("show_adv", "lang")
 
 CHOICES = {
-    "remove_bg": [("", "Όχι (κράτα όλη την εικόνα)"), ("auto", "Αυτόματα (χρώμα από τις άκρες)"),
-                  ("white", "Λευκό φόντο"), ("black", "Μαύρο φόντο")],
-    "shape": [("round", "Στρογγυλές κουκκίδες"), ("square", "Τετράγωνες"), ("diamond", "Ρόμβοι"),
-              ("line", "Γραμμές"), ("cross", "Σταυρωτές γραμμές"), ("wave", "Κύματα"),
-              ("crosswave", "Σταυρωτά κύματα")],
-    "dpi": [("300", "300 DPI - κανονικό"), ("600", "600 DPI - πιο στρογγυλές κουκκίδες"),
-            ("720", "720 DPI - όπως ο Grando (βαρύ σε μεγάλα)")],
-    "mode": [("am", "Κουκκίδες (AM) - προτείνεται"), ("fm", "Stochastic FM / blue noise (φωτογραφίες)"),
+    "remove_bg": [("", tr("Όχι (κράτα όλη την εικόνα)")), ("auto", tr("Αυτόματα (χρώμα από τις άκρες)")),
+                  ("white", tr("Λευκό φόντο")), ("black", tr("Μαύρο φόντο"))],
+    "shape": [("round", tr("Στρογγυλές κουκκίδες")), ("square", tr("Τετράγωνες")), ("diamond", tr("Ρόμβοι")),
+              ("line", tr("Γραμμές")), ("cross", tr("Σταυρωτές γραμμές")), ("wave", tr("Κύματα")),
+              ("crosswave", tr("Σταυρωτά κύματα"))],
+    "dpi": [("300", tr("300 DPI - κανονικό")), ("600", tr("600 DPI - πιο στρογγυλές κουκκίδες")),
+            ("720", tr("720 DPI - όπως ο Grando (βαρύ σε μεγάλα)"))],
+    "mode": [("am", tr("Κουκκίδες (AM) - προτείνεται")), ("fm", tr("Stochastic FM / blue noise (φωτογραφίες)")),
              ("fs", "Dithering Floyd-Steinberg"),
-             ("bayer", "Dithering Bayer"), ("threshold", "Χωρίς halftone (κόψιμο 50%)")],
-    "knockout": [("", "Όχι"), ("black", "Το μαύρο γίνεται διάφανο"), ("white", "Το λευκό γίνεται διάφανο")],
-    "varnish_page": [("auto", "Αυτόματα"), ("same", "Στην ίδια σελίδα με το χρώμα"),
-                     ("separate", "Σε δική του σελίδα μετά")],
-    "emboss": [("", "Χωρίς ανάγλυφο"), ("passes", "Περάσματα (πραγματικό ύψος)"),
-               ("tint", "Ένα πέρασμα με απόχρωση (κυρίως γυαλάδα)")],
-    "emboss_from": [("bright", "Ανοιχτό = ψηλό"), ("dark", "Σκούρο = ψηλό"),
-                    ("detail", "Λεπτομέρειες/υφή (φωτογραφίες)"), ("edges", "Μόνο περιγράμματα")],
-    "emboss_ink": [("white", "Λευκό κάτω από το χρώμα (φθηνότερο)"), ("varnish", "Βερνίκι πάνω από το χρώμα")],
-    "calib_ink": [("white", "Λευκό"), ("varnish", "Βερνίκι")],
-    "garment": [("dark", "Σκούρο ύφασμα → λευκό 100%"), ("light", "Ανοιχτό ύφασμα → λευκό 70%"),
-                ("white", "Λευκό ύφασμα → λευκό 50%")],
+             ("bayer", "Dithering Bayer"), ("threshold", tr("Χωρίς halftone (κόψιμο 50%)"))],
+    "knockout": [("", tr("Όχι")), ("black", tr("Το μαύρο γίνεται διάφανο")), ("white", tr("Το λευκό γίνεται διάφανο"))],
+    "varnish_page": [("auto", tr("Αυτόματα")), ("same", tr("Στην ίδια σελίδα με το χρώμα")),
+                     ("separate", tr("Σε δική του σελίδα μετά"))],
+    "emboss": [("", tr("Χωρίς ανάγλυφο")), ("passes", tr("Περάσματα (πραγματικό ύψος)")),
+               ("tint", tr("Ένα πέρασμα με απόχρωση (κυρίως γυαλάδα)"))],
+    "emboss_from": [("bright", tr("Ανοιχτό = ψηλό")), ("dark", tr("Σκούρο = ψηλό")),
+                    ("detail", tr("Λεπτομέρειες/υφή (φωτογραφίες)")), ("edges", tr("Μόνο περιγράμματα"))],
+    "emboss_ink": [("white", tr("Λευκό κάτω από το χρώμα (φθηνότερο)")), ("varnish", tr("Βερνίκι πάνω από το χρώμα"))],
+    "calib_ink": [("white", tr("Λευκό")), ("varnish", tr("Βερνίκι"))],
+    "garment": [("dark", tr("Σκούρο ύφασμα → λευκό 100%")), ("light", tr("Ανοιχτό ύφασμα → λευκό 70%")),
+                ("white", tr("Λευκό ύφασμα → λευκό 50%"))],
     "fmt": [("pdf", "PDF (.pdf)"), ("ai", "Illustrator (.ai)"), ("eps", "EPS (.eps)"),
             ("both", "PDF + Illustrator"), ("pdf+eps", "PDF + EPS")],
-    "keep": [("pdf", "Μόνο το PDF (δίπλα στην εικόνα)"),
-             ("previews", "PDF + εικόνες προεπισκόπησης (φάκελος _dtf)"),
-             ("all", "Όλα: + μάσκες λευκού/βερνικιού/περασμάτων (PNG)")],
-    "layout": [("single", "Μία σελίδα με layers (όπως CorelDRAW)"),
-               ("pages", "Πολλές σελίδες (μία ανά πέρασμα)"),
-               ("files", "Ξεχωριστό PDF ανά πέρασμα (Flexi «Create layer job»)")],
+    "keep": [("pdf", tr("Μόνο το PDF (δίπλα στην εικόνα)")),
+             ("previews", tr("PDF + εικόνες προεπισκόπησης (φάκελος _dtf)")),
+             ("all", tr("Όλα: + μάσκες λευκού/βερνικιού/περασμάτων (PNG)"))],
+    "layout": [("single", tr("Μία σελίδα με layers (όπως CorelDRAW)")),
+               ("pages", tr("Πολλές σελίδες (μία ανά πέρασμα)")),
+               ("files", tr("Ξεχωριστό PDF ανά πέρασμα (Flexi «Create layer job»)"))],
 }
 
 
 # Δύο μηχανήματα, εντελώς χωριστά: το καθένα έχει τις δικές του λειτουργίες, καρτέλες και αποθηκευμένες ρυθμίσεις
 MACHINES = [
-    ("dtf", "👕  DTF ρούχα", "Εκτυπωτής DTF με ρολό 60 cm", ("dtf", "gang")),
-    ("uv", "🖨  UV Grando 6090", "Flatbed UV: λευκό, χρώμα, βερνίκι, ανάγλυφο",
+    ("dtf", tr("👕  DTF ρούχα"), tr("Εκτυπωτής DTF με ρολό 60 cm"), ("dtf", "gang")),
+    ("uv", "🖨  UV Grando 6090", tr("Flatbed UV: λευκό, χρώμα, βερνίκι, ανάγλυφο"),
      ("sticker", "sticker_relief", "photo_relief", "double", "calib")),
 ]
 MODE_MACHINE = {m: k for k, _t, _d, ms in MACHINES for m in ms}
@@ -130,20 +131,20 @@ MODE_TABS = {                                    # ποιες καρτέλες �
     "calib": ("calib", "flexi", "ai"),
 }
 # Κρύβονται μέχρι να τσεκάρεις Ρυθμίσεις → «Προχωρημένες ρυθμίσεις»
-ADVANCED_ROWS = ("Γωνία (°)", "Ανάλυση κουκκίδων", "Μορφή PDF", "Πλαγιές (mm)", "Επίπεδο κάτω από (%)",
-                 "Αντιστροφή", "Δικός μου χάρτης ύψους")
+ADVANCED_ROWS = (tr("Γωνία (°)"), tr("Ανάλυση κουκκίδων"), tr("Μορφή PDF"), tr("Πλαγιές (mm)"), tr("Επίπεδο κάτω από (%)"),
+                 tr("Αντιστροφή"), tr("Δικός μου χάρτης ύψους"))
 
 # Ρυθμίσεις που υπάρχουν μόνο για τον UV (Grando): κρύβονται στο «DTF ρούχα» και στο «Φύλλο DTF»
-UV_ONLY_ROWS = ("Λευκό περίγραμμα (mm)", "Περάσματα λευκού", "UV DTF (αυτοκόλλητο)", "Βερνίκι",
-                "Ένταση βερνικιού (%)", "Σελίδα βερνικιού", "Όνομα spot βερνικιού", "Μορφή PDF",
-                "Γραμμή κοπής", "Απόσταση κοπής (mm)")
+UV_ONLY_ROWS = (tr("Λευκό περίγραμμα (mm)"), tr("Περάσματα λευκού"), tr("UV DTF (αυτοκόλλητο)"), tr("Βερνίκι"),
+                tr("Ένταση βερνικιού (%)"), tr("Σελίδα βερνικιού"), tr("Όνομα spot βερνικιού"), tr("Μορφή PDF"),
+                tr("Γραμμή κοπής"), tr("Απόσταση κοπής (mm)"))
 # …και μόνο για το DTF ρούχων
-DTF_ONLY_ROWS = ("Χρώμα υφάσματος", "Χρώμα έξω από το λευκό (mm)")
+DTF_ONLY_ROWS = (tr("Χρώμα υφάσματος"), tr("Χρώμα έξω από το λευκό (mm)"))
 GARMENT_TINT = {"dark": 100, "light": 70, "white": 50}
 MACHINE_MAX_CM = {"uv": (60.0, 90.0)}       # τραπέζι Grando 6090· DTF: πλάτος ρολού − 1 cm (περιθώρια)
 
 SPOT_PRESETS = [
-    ("RDG_WHITE / RDG_GLOSS (σύστημα Roland)", "RDG_WHITE", "RDG_GLOSS"),
+    (tr("RDG_WHITE / RDG_GLOSS (σύστημα Roland)"), "RDG_WHITE", "RDG_GLOSS"),
     ("White / RDG_GLOSS", "White", "RDG_GLOSS"),
     ("Spot1 / Spot2", "Spot1", "Spot2"),
     ("White / Varnish", "White", "Varnish"),
@@ -255,45 +256,47 @@ class App(tk.Tk):
     def _build_menu(self):
         mb = tk.Menu(self)
         m_file = tk.Menu(mb, tearoff=False)
-        m_file.add_command(label="Προσθήκη εικόνων…", accelerator="Ctrl+O", command=self.add_files)
-        m_file.add_command(label="Φάκελος εξόδου…", command=self.pick_outdir)
+        m_file.add_command(label=tr("Προσθήκη εικόνων…"), accelerator="Ctrl+O", command=self.add_files)
+        m_file.add_command(label=tr("Φάκελος εξόδου…"), command=self.pick_outdir)
         m_file.add_separator()
-        m_file.add_command(label="Άνοιγμα φακέλου αποτελεσμάτων", command=self.open_outdir)
-        m_file.add_command(label="Άνοιγμα PDF", command=self.open_pdf)
+        m_file.add_command(label=tr("Άνοιγμα φακέλου αποτελεσμάτων"), command=self.open_outdir)
+        m_file.add_command(label=tr("Άνοιγμα PDF"), command=self.open_pdf)
         m_file.add_separator()
-        m_file.add_command(label="Έξοδος", command=self.on_close)
-        mb.add_cascade(label="Αρχείο", menu=m_file)
+        m_file.add_command(label=tr("Έξοδος"), command=self.on_close)
+        mb.add_cascade(label=tr("Αρχείο"), menu=m_file)
 
         m_mach = tk.Menu(mb, tearoff=False)
         for key, title, _d, _ms in MACHINES:
             m_mach.add_radiobutton(label=title.split(None, 1)[1], variable=self.machine_var, value=key,
                                    command=lambda k=key: self.select_machine(k))
-        mb.add_cascade(label="Μηχάνημα", menu=m_mach)
+        mb.add_cascade(label=tr("Μηχάνημα"), menu=m_mach)
 
         self.m_mode = tk.Menu(mb, tearoff=False)        # γεμίζει με τις λειτουργίες του μηχανήματος
-        mb.add_cascade(label="Λειτουργία", menu=self.m_mode)
+        mb.add_cascade(label=tr("Λειτουργία"), menu=self.m_mode)
 
         m_set = tk.Menu(mb, tearoff=False)
-        m_set.add_command(label="Επαναφορά ρυθμίσεων λειτουργίας", command=lambda: self.select_mode(self.v["mode_key"].get()))
-        m_set.add_command(label="Επαναφορά όλων στις αρχικές (αυτό το μηχάνημα)", command=self.reset_all)
+        m_set.add_command(label=tr("Επαναφορά ρυθμίσεων λειτουργίας"), command=lambda: self.select_mode(self.v["mode_key"].get()))
+        m_set.add_command(label=tr("Επαναφορά όλων στις αρχικές (αυτό το μηχάνημα)"), command=self.reset_all)
         m_set.add_separator()
-        m_set.add_checkbutton(label="Προχωρημένες ρυθμίσεις", variable=self.v["show_adv"],
+        m_set.add_checkbutton(label=tr("Προχωρημένες ρυθμίσεις"), variable=self.v["show_adv"],
                               command=lambda: self.select_mode(self.v["mode_key"].get(), apply=False))
         m_set.add_separator()
-        m_set.add_command(label="Ρυθμίσεις AI…", command=self.ai_settings)
-        mb.add_cascade(label="Ρυθμίσεις", menu=m_set)
+        m_set.add_command(label=tr("Ρυθμίσεις AI…"), command=self.ai_settings)
+        m_lang = tk.Menu(m_set, tearoff=False)
+        for code, name in LANGUAGES.items():
+            m_lang.add_radiobutton(label=name, variable=self.v["lang"], value=code, command=self.change_language)
+        m_set.add_cascade(label="Language / Γλώσσα", menu=m_lang)
+        mb.add_cascade(label=tr("Ρυθμίσεις"), menu=m_set)
 
         m_help = tk.Menu(mb, tearoff=False)
-        m_help.add_command(label="Εγχειρίδιο χρήσης", accelerator="F1", command=self.open_manual)
-        m_help.add_command(label="Οδηγίες (README)", command=self.open_readme)
-        m_help.add_command(label="Σειρά εκτύπωσης", command=self.show_print_order)
+        m_help.add_command(label=tr("Εγχειρίδιο χρήσης"), accelerator="F1", command=self.open_manual)
+        m_help.add_command(label=tr("Οδηγίες (README)"), command=self.open_readme)
+        m_help.add_command(label=tr("Σειρά εκτύπωσης"), command=self.show_print_order)
         m_help.add_separator()
-        m_help.add_command(label="Αντιγραφή εντολής (γραμμή εντολών)", command=self.copy_command)
-        m_help.add_command(label="Σχετικά", command=lambda: messagebox.showinfo(
-            "Σχετικά", f"{APP_NAME} {APP_VERSION}\n\nΠροετοιμασία εικόνων και PDF/AI/EPS για Flexi, για δύο μηχανήματα:\n"
-                       "• DTF ρούχα (ρολό 60 cm): halftone, λευκό με choke, φύλλο σε ρολό.\n"
-                       "• UV Grando 6090: λευκό, χρώμα, βερνίκι, ανάγλυφο, διπλή όψη, βαθμονόμηση."))
-        mb.add_cascade(label="Βοήθεια", menu=m_help)
+        m_help.add_command(label=tr("Αντιγραφή εντολής (γραμμή εντολών)"), command=self.copy_command)
+        m_help.add_command(label=tr("Σχετικά"), command=lambda: messagebox.showinfo(
+            tr("Σχετικά"), tr('{0} {1}\n\nΠροετοιμασία εικόνων και PDF/AI/EPS για Flexi, για δύο μηχανήματα:\n• DTF ρούχα (ρολό 60 cm): halftone, λευκό με choke, φύλλο σε ρολό.\n• UV Grando 6090: λευκό, χρώμα, βερνίκι, ανάγλυφο, διπλή όψη, βαθμονόμηση.', APP_NAME, APP_VERSION)))
+        mb.add_cascade(label=tr("Βοήθεια"), menu=m_help)
         self.config(menu=mb)
         self.bind_all("<Control-o>", lambda e: self.add_files())
         self.bind_all("<F1>", lambda e: self.open_manual())
@@ -318,14 +321,14 @@ class App(tk.Tk):
         # ---- αριστερά: λειτουργίες
         side = ttk.Frame(root)
         side.grid(row=0, column=0, sticky="nsw", padx=(0, 8))
-        mf = ttk.LabelFrame(side, text="Μηχάνημα", padding=6)
+        mf = ttk.LabelFrame(side, text=tr("Μηχάνημα"), padding=6)
         mf.pack(fill="x")
         for key, title, desc, _ms in MACHINES:
             b = ttk.Radiobutton(mf, text=title, value=key, variable=self.machine_var, style="Machine.Toolbutton",
                                 command=lambda k=key: self.select_machine(k))
             b.pack(fill="x", pady=2)
             Tooltip(b, desc)
-        left = ttk.LabelFrame(side, text="Τι θέλεις να φτιάξεις;", padding=8)
+        left = ttk.LabelFrame(side, text=tr("Τι θέλεις να φτιάξεις;"), padding=8)
         left.pack(fill="both", expand=True, pady=(8, 0))
         self.mode_frames = {}
         for key, title, desc, _p in MODES:
@@ -341,61 +344,61 @@ class App(tk.Tk):
         mid.rowconfigure(1, weight=1)
         mid.columnconfigure(0, weight=1)
 
-        ff = ttk.LabelFrame(mid, text="Εικόνες", padding=6)
+        ff = ttk.LabelFrame(mid, text=tr("Εικόνες"), padding=6)
         ff.grid(row=0, column=0, sticky="ew")
         ff.columnconfigure(0, weight=1)
         self.file_list = ttk.Treeview(ff, columns=("width", "copies"), height=5, selectmode="extended")
-        self.file_list.heading("#0", text="Αρχείο")
-        self.file_list.heading("width", text="Πλάτος cm")
-        self.file_list.heading("copies", text="Τεμάχια")
+        self.file_list.heading("#0", text=tr("Αρχείο"))
+        self.file_list.heading("width", text=tr("Πλάτος cm"))
+        self.file_list.heading("copies", text=tr("Τεμάχια"))
         self.file_list.column("#0", width=200, stretch=True)
         self.file_list.column("width", width=80, anchor="center", stretch=False)
         self.file_list.column("copies", width=70, anchor="center", stretch=False)
         self.file_list.grid(row=0, column=0, rowspan=4, sticky="nsew")
         self.file_list.bind("<Double-1>", self._edit_file_row)
         self.paths = {}                                    # iid → πλήρης διαδρομή
-        Tooltip(self.file_list, "Διπλό κλικ σε μια γραμμή: πλάτος (cm) και τεμάχια για το συγκεκριμένο σχέδιο. "
+        Tooltip(self.file_list, tr("Διπλό κλικ σε μια γραμμή: πλάτος (cm) και τεμάχια για το συγκεκριμένο σχέδιο. "
                                 "Κενό πλάτος = το «Πλάτος εκτύπωσης» της καρτέλας Βασικά. Τα τεμάχια μετράνε "
-                                "μόνο στο «Φύλλο DTF».")
-        ttk.Button(ff, text="Προσθήκη…", command=self.add_files).grid(row=0, column=1, sticky="ew", padx=(6, 0))
-        ttk.Button(ff, text="Αφαίρεση", command=self.remove_files).grid(row=1, column=1, sticky="ew", padx=(6, 0))
-        ttk.Button(ff, text="Καθάρισμα", command=self.clear_files).grid(
+                                "μόνο στο «Φύλλο DTF»."))
+        ttk.Button(ff, text=tr("Προσθήκη…"), command=self.add_files).grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        ttk.Button(ff, text=tr("Αφαίρεση"), command=self.remove_files).grid(row=1, column=1, sticky="ew", padx=(6, 0))
+        ttk.Button(ff, text=tr("Καθάρισμα"), command=self.clear_files).grid(
             row=2, column=1, sticky="ew", padx=(6, 0))
-        self.ai_btn = ttk.Button(ff, text="✨ Πρότεινε\nρυθμίσεις", command=self.ai_suggest)
+        self.ai_btn = ttk.Button(ff, text=tr("✨ Πρότεινε\nρυθμίσεις"), command=self.ai_suggest)
         self.ai_btn.grid(row=3, column=1, sticky="new", padx=(6, 0), pady=(4, 0))
         self.ai_btn.state(["disabled"])
-        self.ai_msg = tk.StringVar(value="AI: έλεγχος…")
-        self.ai_tip = Tooltip(self.ai_btn, "Το AI κοιτάζει την επιλεγμένη εικόνα και προτείνει λειτουργία, φόντο, "
-                                           "knockout και halftone, με εξήγηση. Τίποτα δεν αλλάζει χωρίς «Εφαρμογή».")
+        self.ai_msg = tk.StringVar(value=tr("AI: έλεγχος…"))
+        self.ai_tip = Tooltip(self.ai_btn, tr("Το AI κοιτάζει την επιλεγμένη εικόνα και προτείνει λειτουργία, φόντο, "
+                                           "knockout και halftone, με εξήγηση. Τίποτα δεν αλλάζει χωρίς «Εφαρμογή»."))
         of = ttk.Frame(ff)
         of.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         of.columnconfigure(1, weight=1)
-        ttk.Label(of, text="Φάκελος εξόδου:").grid(row=0, column=0)
+        ttk.Label(of, text=tr("Φάκελος εξόδου:")).grid(row=0, column=0)
         ttk.Entry(of, textvariable=self.v["outdir"]).grid(row=0, column=1, sticky="ew", padx=4)
         ttk.Button(of, text="…", width=3, command=self.pick_outdir).grid(row=0, column=2)
-        Tooltip(of, "Άδειο = δίπλα σε κάθε εικόνα (με «μόνο PDF») ή σε φάκελο <όνομα>_dtf")
-        ttk.Label(of, text="Αποθήκευση:").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        Tooltip(of, tr("Άδειο = δίπλα σε κάθε εικόνα (με «μόνο PDF») ή σε φάκελο <όνομα>_dtf"))
+        ttk.Label(of, text=tr("Αποθήκευση:")).grid(row=1, column=0, sticky="w", pady=(4, 0))
         keep_cb = self._combo(of, "keep", 46)
         keep_cb.grid(row=1, column=1, columnspan=2, sticky="w", padx=4, pady=(4, 0))
-        Tooltip(keep_cb, "Τι αρχεία μένουν στον υπολογιστή σου. Οι προεπισκοπήσεις φαίνονται πάντα δεξιά "
-                         "στην εφαρμογή (από προσωρινό φάκελο), όποια επιλογή κι αν διαλέξεις.")
-        ttk.Label(of, text="Μορφή αρχείου:").grid(row=2, column=0, sticky="w", pady=(4, 0))
+        Tooltip(keep_cb, tr("Τι αρχεία μένουν στον υπολογιστή σου. Οι προεπισκοπήσεις φαίνονται πάντα δεξιά "
+                         "στην εφαρμογή (από προσωρινό φάκελο), όποια επιλογή κι αν διαλέξεις."))
+        ttk.Label(of, text=tr("Μορφή αρχείου:")).grid(row=2, column=0, sticky="w", pady=(4, 0))
         fmt_cb = self._combo(of, "fmt", 46)
         fmt_cb.grid(row=2, column=1, columnspan=2, sticky="w", padx=4, pady=(4, 0))
-        Tooltip(fmt_cb, "Illustrator (.ai): για το RIP του DTF ή για άνοιγμα στο Illustrator. Ίδιο περιεχόμενο με το "
-                        "PDF (χρώμα + λευκό + βερνίκι ως spot, overprint, layers), όπως τα σημερινά .ai του Illustrator.")
+        Tooltip(fmt_cb, tr("Illustrator (.ai): για το RIP του DTF ή για άνοιγμα στο Illustrator. Ίδιο περιεχόμενο με το "
+                        "PDF (χρώμα + λευκό + βερνίκι ως spot, overprint, layers), όπως τα σημερινά .ai του Illustrator."))
         ai_lbl = ttk.Label(ff, textvariable=self.ai_msg, foreground="#555", cursor="hand2")
         ai_lbl.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
         ai_lbl.bind("<Button-1>", lambda e: self.ai_settings())
-        Tooltip(ai_lbl, "Κλικ: Ρυθμίσεις AI (Ollama τοπικά, 9router ή άλλο OpenAI-συμβατό).")
+        Tooltip(ai_lbl, tr("Κλικ: Ρυθμίσεις AI (Ollama τοπικά, 9router ή άλλο OpenAI-συμβατό)."))
 
         self.nb = ttk.Notebook(mid)
         self.nb.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
         self.tabs, self.tab_pages = {}, {}
         self.row_parts = {}
-        for key, title in [("basic", "Βασικά"), ("white", "Λευκό & βερνίκι"), ("relief", "Ανάγλυφο"),
-                           ("double", "Διπλής όψης"), ("sheet", "Φύλλο"), ("halftone", "Halftone"), ("flexi", "Flexi"),
-                           ("calib", "Βαθμονόμηση"), ("ai", "AI βοηθός")]:
+        for key, title in [("basic", tr("Βασικά")), ("white", tr("Λευκό & βερνίκι")), ("relief", tr("Ανάγλυφο")),
+                           ("double", tr("Διπλής όψης")), ("sheet", tr("Φύλλο")), ("halftone", "Halftone"), ("flexi", "Flexi"),
+                           ("calib", tr("Βαθμονόμηση")), ("ai", tr("AI βοηθός"))]:
             page, fr = self._scroll_page(self.nb)
             fr.columnconfigure(1, weight=1)
             self.nb.add(page, text=title)
@@ -407,14 +410,14 @@ class App(tk.Tk):
         bot = ttk.Frame(mid)
         bot.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         bot.columnconfigure(1, weight=1)
-        self.run_btn = ttk.Button(bot, text="▶  Δημιουργία PDF", style="Run.TButton", command=self.start)
+        self.run_btn = ttk.Button(bot, text=tr("▶  Δημιουργία PDF"), style="Run.TButton", command=self.start)
         self.run_btn.grid(row=0, column=0, padx=(0, 8))
         self.progress = ttk.Progressbar(bot, mode="determinate")
         self.progress.grid(row=0, column=1, sticky="ew")
-        self.status = ttk.Label(bot, text="Έτοιμο")
+        self.status = ttk.Label(bot, text=tr("Έτοιμο"))
         self.status.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
-        lf = ttk.LabelFrame(mid, text="Καταγραφή", padding=4)
+        lf = ttk.LabelFrame(mid, text=tr("Καταγραφή"), padding=4)
         lf.grid(row=3, column=0, sticky="nsew", pady=(6, 0))
         mid.rowconfigure(3, weight=0)          # ο επιπλέον χώρος πάει στις καρτέλες ρυθμίσεων
         self.log = tk.Text(lf, height=7, wrap="word", font=("Consolas", 9), state="disabled")
@@ -427,7 +430,7 @@ class App(tk.Tk):
         self.log.tag_configure("ok", foreground="#1a7f1a")
 
         # ---- δεξιά: προεπισκόπηση
-        right = ttk.LabelFrame(root, text="Προεπισκόπηση", padding=6)
+        right = ttk.LabelFrame(root, text=tr("Προεπισκόπηση"), padding=6)
         right.grid(row=0, column=2, sticky="nsew", padx=(8, 0))
         right.rowconfigure(1, weight=1)
         right.columnconfigure(0, weight=1)
@@ -439,8 +442,8 @@ class App(tk.Tk):
         self.canvas.bind("<Configure>", lambda e: self.show_preview())
         pb = ttk.Frame(right)
         pb.grid(row=2, column=0, sticky="ew")
-        ttk.Button(pb, text="Άνοιγμα φακέλου", command=self.open_outdir).pack(side="left", expand=True, fill="x")
-        ttk.Button(pb, text="Άνοιγμα PDF", command=self.open_pdf).pack(side="left", expand=True, fill="x", padx=(6, 0))
+        ttk.Button(pb, text=tr("Άνοιγμα φακέλου"), command=self.open_outdir).pack(side="left", expand=True, fill="x")
+        ttk.Button(pb, text=tr("Άνοιγμα PDF"), command=self.open_pdf).pack(side="left", expand=True, fill="x", padx=(6, 0))
 
     def _scroll_page(self, parent):
         """Σελίδα καρτέλας που κυλάει (ροδέλα/μπάρα) όταν οι ρυθμίσεις δεν χωράνε, π.χ. σε μικρή οθόνη laptop."""
@@ -528,98 +531,98 @@ class App(tk.Tk):
 
     def _fill_tabs(self):
         t = self.tabs["basic"]
-        self._row(t, 0, "Πλάτος εκτύπωσης (cm)", self._entry(t, "width_cm"),
-                  "Τελικό πλάτος. Άφησέ το άδειο για να κρατήσεις το μέγεθος του αρχείου (ή βάλε ύψος).")
-        self._row(t, 1, "ή ύψος (cm)", self._entry(t, "height_cm"), "Χρησιμοποιείται μόνο αν το πλάτος είναι άδειο.")
-        self._row(t, 2, "Αφαίρεση φόντου", self._combo(t, "remove_bg"),
-                  "Βγάζει το μονόχρωμο φόντο (π.χ. το ψεύτικο διάφανο του ChatGPT). Για φωτογραφίες: Όχι.")
-        self._row(t, 3, "Λευκό περίγραμμα (mm)", self._entry(t, "border_mm"),
-                  "Αυτοκόλλητα: 3-5 mm. 0 = χωρίς περίγραμμα.")
-        self._row(t, 4, "Περάσματα λευκού", self._entry(t, "white_passes"),
-                  "2-3 = πιο αδιαφανές λευκό σε σκούρα/διάφανα. Τα επιπλέον μπαίνουν σε σελίδες πριν το χρώμα.")
-        self._row(t, 5, "UV DTF (αυτοκόλλητο)", self._check(t, "uv", "πιο ψιλές κουκκίδες, βερνίκι"),
-                  "Ψιλότερο halftone (55 LPI) και μικρότερες κουκκίδες για αυτοκόλλητα.")
-        self._row(t, 7, "Χρώμα υφάσματος", self._combo(t, "garment", 34),
-                  "Πόσο λευκό μπαίνει κάτω από το χρώμα. Σε ανοιχτά/λευκά ρούχα αρκεί λιγότερο: πιο μαλακό "
-                  "τύπωμα και οικονομία στο λευκό μελάνι (το πιο ακριβό). Σε σκούρα ρούχα: 100%.")
-        self._row(t, 8, "Γραμμή κοπής", self._check(t, "cut_contour", "για plotter (spot «CutContour»)"),
-                  "Διανυσματική γραμμή γύρω από το αυτοκόλλητο/σχέδιο, στο δικό της layer. Το Flexi τη "
-                  "βλέπει ως κοπή (όπως από Illustrator/CorelDRAW). Φαίνεται ματζέντα στην προεπισκόπηση.")
-        self._row(t, 9, "Απόσταση κοπής (mm)", self._entry(t, "cut_offset_mm"),
-                  "0 = ακριβώς στην άκρη του λευκού. Αρνητικό (π.χ. -0.3) = λίγο μέσα, για να μη μένει "
-                  "διάφανο film αν το κόψιμο μετατοπιστεί. Θετικό = πιο έξω.")
+        self._row(t, 0, tr("Πλάτος εκτύπωσης (cm)"), self._entry(t, "width_cm"),
+                  tr("Τελικό πλάτος. Άφησέ το άδειο για να κρατήσεις το μέγεθος του αρχείου (ή βάλε ύψος)."))
+        self._row(t, 1, tr("ή ύψος (cm)"), self._entry(t, "height_cm"), tr("Χρησιμοποιείται μόνο αν το πλάτος είναι άδειο."))
+        self._row(t, 2, tr("Αφαίρεση φόντου"), self._combo(t, "remove_bg"),
+                  tr("Βγάζει το μονόχρωμο φόντο (π.χ. το ψεύτικο διάφανο του ChatGPT). Για φωτογραφίες: Όχι."))
+        self._row(t, 3, tr("Λευκό περίγραμμα (mm)"), self._entry(t, "border_mm"),
+                  tr("Αυτοκόλλητα: 3-5 mm. 0 = χωρίς περίγραμμα."))
+        self._row(t, 4, tr("Περάσματα λευκού"), self._entry(t, "white_passes"),
+                  tr("2-3 = πιο αδιαφανές λευκό σε σκούρα/διάφανα. Τα επιπλέον μπαίνουν σε σελίδες πριν το χρώμα."))
+        self._row(t, 5, tr("UV DTF (αυτοκόλλητο)"), self._check(t, "uv", tr("πιο ψιλές κουκκίδες, βερνίκι")),
+                  tr("Ψιλότερο halftone (55 LPI) και μικρότερες κουκκίδες για αυτοκόλλητα."))
+        self._row(t, 7, tr("Χρώμα υφάσματος"), self._combo(t, "garment", 34),
+                  tr("Πόσο λευκό μπαίνει κάτω από το χρώμα. Σε ανοιχτά/λευκά ρούχα αρκεί λιγότερο: πιο μαλακό "
+                  "τύπωμα και οικονομία στο λευκό μελάνι (το πιο ακριβό). Σε σκούρα ρούχα: 100%."))
+        self._row(t, 8, tr("Γραμμή κοπής"), self._check(t, "cut_contour", tr("για plotter (spot «CutContour»)")),
+                  tr("Διανυσματική γραμμή γύρω από το αυτοκόλλητο/σχέδιο, στο δικό της layer. Το Flexi τη "
+                  "βλέπει ως κοπή (όπως από Illustrator/CorelDRAW). Φαίνεται ματζέντα στην προεπισκόπηση."))
+        self._row(t, 9, tr("Απόσταση κοπής (mm)"), self._entry(t, "cut_offset_mm"),
+                  tr("0 = ακριβώς στην άκρη του λευκού. Αρνητικό (π.χ. -0.3) = λίγο μέσα, για να μη μένει "
+                  "διάφανο film αν το κόψιμο μετατοπιστεί. Θετικό = πιο έξω."))
         self._row(t, 6, "Knockout", self._combo(t, "knockout"),
-                  "Ρούχα: το χρώμα του υφάσματος γίνεται διάφανο (λιγότερο μελάνι, πιο απαλό).")
+                  tr("Ρούχα: το χρώμα του υφάσματος γίνεται διάφανο (λιγότερο μελάνι, πιο απαλό)."))
 
         t = self.tabs["white"]
-        self._row(t, 0, "Choke λευκού (mm)", self._entry(t, "choke_mm"),
-                  "Πόσο μικραίνει το λευκό για να μη φαίνεται λευκό περίγραμμα. Προτείνεται 0.15.")
-        self._row(t, 1, "Λεπτές γραμμές", self._check(t, "protect_thin", "κράτα λευκό κάτω από λεπτές γραμμές/μικρά γράμματα"),
-                  "Αλλιώς το choke σβήνει το λευκό σε γραμμές < ~0.3 mm και βγαίνουν διάφανες.")
-        self._row(t, 2, "Χωρίς λευκό", self._check(t, "no_white", "μόνο σε λευκή επιφάνεια"))
-        self._row(t, 6, "Χρώμα έξω από το λευκό (mm)", self._entry(t, "spread_mm"),
-                  "Spread: το χρώμα βγαίνει λίγο έξω από τις συμπαγείς άκρες, ενώ το λευκό μένει στη θέση του. "
+        self._row(t, 0, tr("Choke λευκού (mm)"), self._entry(t, "choke_mm"),
+                  tr("Πόσο μικραίνει το λευκό για να μη φαίνεται λευκό περίγραμμα. Προτείνεται 0.15."))
+        self._row(t, 1, tr("Λεπτές γραμμές"), self._check(t, "protect_thin", tr("κράτα λευκό κάτω από λεπτές γραμμές/μικρά γράμματα")),
+                  tr("Αλλιώς το choke σβήνει το λευκό σε γραμμές < ~0.3 mm και βγαίνουν διάφανες."))
+        self._row(t, 2, tr("Χωρίς λευκό"), self._check(t, "no_white", tr("μόνο σε λευκή επιφάνεια")))
+        self._row(t, 6, tr("Χρώμα έξω από το λευκό (mm)"), self._entry(t, "spread_mm"),
+                  tr("Spread: το χρώμα βγαίνει λίγο έξω από τις συμπαγείς άκρες, ενώ το λευκό μένει στη θέση του. "
                   "Αν το film/η κεφαλή μετατοπιστεί λίγο, δεν φαίνεται λευκή γραμμή. 0.1-0.2 mm, μαζί με το choke. "
-                  "0 = όχι. Οι κουκκίδες halftone δεν αλλάζουν.")
-        self._row(t, 3, "Βερνίκι", self._check(t, "varnish", "βάλε βερνίκι σε όλο το σχέδιο"))
-        self._row(t, 4, "Ένταση βερνικιού (%)", self._entry(t, "varnish_tint"), "100 = πλήρες, 50 = ημι-γυαλάδα.")
-        self._row(t, 5, "Σελίδα βερνικιού", self._combo(t, "varnish_page"),
-                  "Αυτόματα: χωριστή σελίδα στο ανάγλυφο/διπλή όψη, ίδια στα απλά. Στον Grando χρώμα και "
-                  "βερνίκι είναι στην ίδια κεφαλή.")
+                  "0 = όχι. Οι κουκκίδες halftone δεν αλλάζουν."))
+        self._row(t, 3, tr("Βερνίκι"), self._check(t, "varnish", tr("βάλε βερνίκι σε όλο το σχέδιο")))
+        self._row(t, 4, tr("Ένταση βερνικιού (%)"), self._entry(t, "varnish_tint"), tr("100 = πλήρες, 50 = ημι-γυαλάδα."))
+        self._row(t, 5, tr("Σελίδα βερνικιού"), self._combo(t, "varnish_page"),
+                  tr("Αυτόματα: χωριστή σελίδα στο ανάγλυφο/διπλή όψη, ίδια στα απλά. Στον Grando χρώμα και "
+                  "βερνίκι είναι στην ίδια κεφαλή."))
 
         t = self.tabs["relief"]
-        self._row(t, 0, "Ανάγλυφο", self._combo(t, "emboss"))
-        self._row(t, 1, "Περάσματα (επίπεδα)", self._entry(t, "emboss_levels"),
-                  "Περισσότερα = πιο ψηλό. Δες την κάλυψη ανά πέρασμα στην καταγραφή.")
-        self._row(t, 2, "ή μέγιστο ύψος (mm)", self._entry(t, "emboss_height_mm"),
-                  "Αν το συμπληρώσεις, τα περάσματα βγαίνουν αυτόματα = ύψος ÷ πάχος περάσματος. "
-                  "Συνήθως 0.1-1 mm. Πάνω από ~1.5 mm κίνδυνος ραγίσματος/χτυπήματος κεφαλής.")
-        self._row(t, 3, "Πάχος περάσματος (µm)", self._entry(t, "layer_um"),
-                  "Πόσο ανεβαίνει ένα πέρασμα. Μέτρησέ το με τη Βαθμονόμηση.")
-        self._row(t, 4, "Από πού το ύψος", self._combo(t, "emboss_from"))
-        self._row(t, 5, "Μελάνι ανάγλυφου", self._combo(t, "emboss_ink"))
-        self._row(t, 6, "Σφράγισμα", self._check(t, "emboss_seal", "βερνίκι παντού στο τέλος (λείο, γυαλιστερό)"))
-        self._row(t, 7, "Πλαγιές (mm)", self._entry(t, "emboss_slope_mm"),
-                  "Κάθε ψηλότερο πέρασμα μικραίνει τόσο → ομαλές πλαγιές. Π.χ. 0.05-0.15.")
-        self._row(t, 8, "Επίπεδο κάτω από (%)", self._entry(t, "emboss_cut"),
-                  "Οι χαμηλοί τόνοι μένουν επίπεδοι → λιγότερο μελάνι. Π.χ. 10-20.")
-        self._row(t, 9, "Αντιστροφή", self._check(t, "emboss_invert", "σηκώνεται το αντίθετο"))
-        self._row(t, 10, "Δικός μου χάρτης ύψους", self._file_field(t, "depth_map", "Χάρτης ύψους (άσπρο = ψηλό)"))
+        self._row(t, 0, tr("Ανάγλυφο"), self._combo(t, "emboss"))
+        self._row(t, 1, tr("Περάσματα (επίπεδα)"), self._entry(t, "emboss_levels"),
+                  tr("Περισσότερα = πιο ψηλό. Δες την κάλυψη ανά πέρασμα στην καταγραφή."))
+        self._row(t, 2, tr("ή μέγιστο ύψος (mm)"), self._entry(t, "emboss_height_mm"),
+                  tr("Αν το συμπληρώσεις, τα περάσματα βγαίνουν αυτόματα = ύψος ÷ πάχος περάσματος. "
+                  "Συνήθως 0.1-1 mm. Πάνω από ~1.5 mm κίνδυνος ραγίσματος/χτυπήματος κεφαλής."))
+        self._row(t, 3, tr("Πάχος περάσματος (µm)"), self._entry(t, "layer_um"),
+                  tr("Πόσο ανεβαίνει ένα πέρασμα. Μέτρησέ το με τη Βαθμονόμηση."))
+        self._row(t, 4, tr("Από πού το ύψος"), self._combo(t, "emboss_from"))
+        self._row(t, 5, tr("Μελάνι ανάγλυφου"), self._combo(t, "emboss_ink"))
+        self._row(t, 6, tr("Σφράγισμα"), self._check(t, "emboss_seal", tr("βερνίκι παντού στο τέλος (λείο, γυαλιστερό)")))
+        self._row(t, 7, tr("Πλαγιές (mm)"), self._entry(t, "emboss_slope_mm"),
+                  tr("Κάθε ψηλότερο πέρασμα μικραίνει τόσο → ομαλές πλαγιές. Π.χ. 0.05-0.15."))
+        self._row(t, 8, tr("Επίπεδο κάτω από (%)"), self._entry(t, "emboss_cut"),
+                  tr("Οι χαμηλοί τόνοι μένουν επίπεδοι → λιγότερο μελάνι. Π.χ. 10-20."))
+        self._row(t, 9, tr("Αντιστροφή"), self._check(t, "emboss_invert", tr("σηκώνεται το αντίθετο")))
+        self._row(t, 10, tr("Δικός μου χάρτης ύψους"), self._file_field(t, "depth_map", tr("Χάρτης ύψους (άσπρο = ψηλό)")))
 
         t = self.tabs["double"]
-        self._row(t, 0, "Διπλής όψης", self._check(t, "double_sided", "ενεργό"))
-        self._row(t, 1, "Πίσω εικόνα", self._file_field(t, "back_image", "Εικόνα πίσω όψης"),
-                  "Άδειο = ίδια εικόνα και στις δύο όψεις. Τυπώνεται αυτόματα καθρεφτισμένη.")
+        self._row(t, 0, tr("Διπλής όψης"), self._check(t, "double_sided", tr("ενεργό")))
+        self._row(t, 1, tr("Πίσω εικόνα"), self._file_field(t, "back_image", tr("Εικόνα πίσω όψης")),
+                  tr("Άδειο = ίδια εικόνα και στις δύο όψεις. Τυπώνεται αυτόματα καθρεφτισμένη."))
 
         t = self.tabs["sheet"]
-        self._row(t, 0, "Πλάτος ρολού (cm)", self._entry(t, "roll_cm"), "Ο εκτυπωτής DTF ρούχων: 60 cm.")
-        self._row(t, 1, "Κενό ανάμεσα (mm)", self._entry(t, "gap_mm"), "Απόσταση ανάμεσα στα κομμάτια για κόψιμο. 5 mm.")
-        self._row(t, 2, "Μέγιστο μήκος (cm)", self._entry(t, "max_len_cm"),
-                  "Κενό = ένα φύλλο όσο χρειαστεί. Αλλιώς, όταν γεμίσει, ξεκινά νέο φύλλο (νέα σελίδα).")
-        self._row(t, 3, "Περιστροφή 90°", self._check(t, "rotate", "επιτρέπεται, όπου χωράει καλύτερα"))
+        self._row(t, 0, tr("Πλάτος ρολού (cm)"), self._entry(t, "roll_cm"), tr("Ο εκτυπωτής DTF ρούχων: 60 cm."))
+        self._row(t, 1, tr("Κενό ανάμεσα (mm)"), self._entry(t, "gap_mm"), tr("Απόσταση ανάμεσα στα κομμάτια για κόψιμο. 5 mm."))
+        self._row(t, 2, tr("Μέγιστο μήκος (cm)"), self._entry(t, "max_len_cm"),
+                  tr("Κενό = ένα φύλλο όσο χρειαστεί. Αλλιώς, όταν γεμίσει, ξεκινά νέο φύλλο (νέα σελίδα)."))
+        self._row(t, 3, tr("Περιστροφή 90°"), self._check(t, "rotate", tr("επιτρέπεται, όπου χωράει καλύτερα")))
         ttk.Label(t, foreground="#555", wraplength=480, justify="left", text=(
-            "Πλάτος και τεμάχια για κάθε σχέδιο: διπλό κλικ στη γραμμή του στη λίστα «Εικόνες». "
+            tr("Πλάτος και τεμάχια για κάθε σχέδιο: διπλό κλικ στη γραμμή του στη λίστα «Εικόνες». "
             "Κάθε σχέδιο γίνεται halftone + λευκό όπως στο «DTF ρούχα» και τοποθετείται με βάση το σχήμα του. "
-            "Βγαίνει ένα PDF (ή AI) με Color + λευκό spot σε overprint, για το Flexi. Η καταγραφή δείχνει το μήκος film.")
+            "Βγαίνει ένα PDF (ή AI) με Color + λευκό spot σε overprint, για το Flexi. Η καταγραφή δείχνει το μήκος film."))
         ).grid(row=4, column=0, columnspan=3, sticky="w", pady=(10, 0))
 
         t = self.tabs["halftone"]
-        self._row(t, 0, "Τρόπος", self._combo(t, "mode"))
-        self._row(t, 1, "Σχήμα", self._combo(t, "shape"))
-        self._row(t, 2, "LPI", self._entry(t, "lpi"), "Άδειο = αυτόματα (35 ρούχα, 55 UV DTF). Μικρό = μεγάλες κουκκίδες.")
-        self._row(t, 3, "Γωνία (°)", self._entry(t, "angle"))
-        self._row(t, 4, "Ελάχ. κουκκίδα (mm)", self._entry(t, "min_dot_mm"),
-                  "Άδειο = αυτόματα (0.25 ρούχα, 0.2 UV DTF). Μικρότερες σβήνονται. Στο FM = μέγεθος κουκκίδας.")
+        self._row(t, 0, tr("Τρόπος"), self._combo(t, "mode"))
+        self._row(t, 1, tr("Σχήμα"), self._combo(t, "shape"))
+        self._row(t, 2, "LPI", self._entry(t, "lpi"), tr("Άδειο = αυτόματα (35 ρούχα, 55 UV DTF). Μικρό = μεγάλες κουκκίδες."))
+        self._row(t, 3, tr("Γωνία (°)"), self._entry(t, "angle"))
+        self._row(t, 4, tr("Ελάχ. κουκκίδα (mm)"), self._entry(t, "min_dot_mm"),
+                  tr("Άδειο = αυτόματα (0.25 ρούχα, 0.2 UV DTF). Μικρότερες σβήνονται. Στο FM = μέγεθος κουκκίδας."))
         self._row(t, 5, "Dot gain (%)", self._entry(t, "dot_gain"),
-                  "Η κουκκίδα «φουσκώνει» στο film/UV και τα fades σκουραίνουν. Π.χ. 10-15 λεπταίνει τις κουκκίδες "
-                  "ώστε να τυπωθούν σωστά. 0 = καμία αντιστάθμιση. Βρες την τιμή με μια δοκιμή διαβάθμισης.")
-        self._row(t, 6, "Ανάλυση κουκκίδων", self._combo(t, "dpi", 40),
-                  "600/720 DPI = πιο στρογγυλές, καθαρές κουκκίδες (ο Grando τυπώνει 720+). Σε μεγάλα μεγέθη "
-                  "μειώνεται αυτόματα για να μη γεμίσει η μνήμη.")
+                  tr("Η κουκκίδα «φουσκώνει» στο film/UV και τα fades σκουραίνουν. Π.χ. 10-15 λεπταίνει τις κουκκίδες "
+                  "ώστε να τυπωθούν σωστά. 0 = καμία αντιστάθμιση. Βρες την τιμή με μια δοκιμή διαβάθμισης."))
+        self._row(t, 6, tr("Ανάλυση κουκκίδων"), self._combo(t, "dpi", 40),
+                  tr("600/720 DPI = πιο στρογγυλές, καθαρές κουκκίδες (ο Grando τυπώνει 720+). Σε μεγάλα μεγέθη "
+                  "μειώνεται αυτόματα για να μη γεμίσει η μνήμη."))
 
         t = self.tabs["flexi"]
         preset = ttk.Combobox(t, state="readonly", width=40, values=[lab for lab, _w, _v in SPOT_PRESETS])
-        preset.set("Διάλεξε έτοιμο ζευγάρι…")
+        preset.set(tr("Διάλεξε έτοιμο ζευγάρι…"))
 
         def apply_preset(_e=None):
             for lab, wn, vn in SPOT_PRESETS:
@@ -627,32 +630,32 @@ class App(tk.Tk):
                     self.v["white_name"].set(wn)
                     self.v["varnish_name"].set(vn)
         preset.bind("<<ComboboxSelected>>", apply_preset)
-        self._row(t, 0, "Έτοιμα ονόματα spot", preset,
-                  "RDG_WHITE/RDG_GLOSS = σύστημα Roland (το βερνίκι του PDF σου ήταν RDG_GLOSS). "
+        self._row(t, 0, tr("Έτοιμα ονόματα spot"), preset,
+                  tr("RDG_WHITE/RDG_GLOSS = σύστημα Roland (το βερνίκι του PDF σου ήταν RDG_GLOSS). "
                   "Spot1/Spot2 = πολλά RIP (Onyx, Oce). Σε κάθε περίπτωση, στο Flexi αντιστοιχίζεις με "
-                  "«Use Printer Spot Colors».")
-        self._row(t, 1, "Όνομα spot λευκού", self._entry(t, "white_name", 20),
-                  "Ίδιο με του Flexi, ή αντιστοίχισέ το εκεί. Χωρίς κενά: ένα κενό αρκεί για να μην τυπωθεί.")
-        self._row(t, 2, "Όνομα spot βερνικιού", self._entry(t, "varnish_name", 20),
-                  "Στο PDF του Grando που τύπωσε σωστά: RDG_GLOSS.")
-        self._row(t, 4, "Μορφή PDF", self._combo(t, "layout"),
-                  "Μία σελίδα: Color + λευκό + βερνίκι ως layers, όπως το PDF από CorelDRAW που τύπωσε σωστά. "
+                  "«Use Printer Spot Colors»."))
+        self._row(t, 1, tr("Όνομα spot λευκού"), self._entry(t, "white_name", 20),
+                  tr("Ίδιο με του Flexi, ή αντιστοίχισέ το εκεί. Χωρίς κενά: ένα κενό αρκεί για να μην τυπωθεί."))
+        self._row(t, 2, tr("Όνομα spot βερνικιού"), self._entry(t, "varnish_name", 20),
+                  tr("Στο PDF του Grando που τύπωσε σωστά: RDG_GLOSS."))
+        self._row(t, 4, tr("Μορφή PDF"), self._combo(t, "layout"),
+                  tr("Μία σελίδα: Color + λευκό + βερνίκι ως layers, όπως το PDF από CorelDRAW που τύπωσε σωστά. "
                   "Το ανάγλυφο μπαίνει ως απόχρωση (100% = N περάσματα) και τα περάσματα τα ορίζεις στο Flexi. "
                   "Πολλές σελίδες: μία σελίδα ανά πέρασμα. Ξεχωριστά αρχεία: ένα PDF ανά πέρασμα, αριθμημένα, "
-                  "για το «Create layer job» του Flexi 21+. Η διπλή όψη δεν χωράει σε μία σελίδα.")
+                  "για το «Create layer job» του Flexi 21+. Η διπλή όψη δεν χωράει σε μία σελίδα."))
         ttk.Label(t, foreground="#a33", wraplength=470, justify="left", text=(
-            "Στο Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint», τσέκαρε «Use Printer Spot Colors» "
+            tr("Στο Flexi «RIP & Print»: ΞΕΤΣΕΚΑΡΕ «Ignore overprint», τσέκαρε «Use Printer Spot Colors» "
             "(αντιστοίχισε τα παραπάνω ονόματα σε Λευκό/Βερνίκι) και διάλεξε color mode με λευκό/βερνίκι "
-            "(π.χ. CMYKWV). Αλλιώς το λευκό/βερνίκι μπορεί να μην τυπωθεί ή να σβήσει το χρώμα.")).grid(
+            "(π.χ. CMYKWV). Αλλιώς το λευκό/βερνίκι μπορεί να μην τυπωθεί ή να σβήσει το χρώμα."))).grid(
             row=5, column=0, columnspan=3, sticky="w", pady=(12, 0))
 
         t = self.tabs["calib"]
-        ttk.Label(t, text="Φτιάχνει PDF με τετράγωνα 1×…N× περάσματα και γραμμές 0.2-1.5 mm.\n"
+        ttk.Label(t, text=tr("Φτιάχνει PDF με τετράγωνα 1×…N× περάσματα και γραμμές 0.2-1.5 mm.\n"
                           "Τύπωσέ το, μέτρα το ψηλότερο τετράγωνο, αφαίρεσε το υπόστρωμα και διαίρεσε με N\n"
-                          "→ αυτό είναι το «Πάχος περάσματος (µm)» της καρτέλας Ανάγλυφο.",
+                          "→ αυτό είναι το «Πάχος περάσματος (µm)» της καρτέλας Ανάγλυφο."),
                   foreground="#555").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
-        self._row(t, 1, "Βήματα", self._entry(t, "calib_steps"))
-        self._row(t, 2, "Μελάνι", self._combo(t, "calib_ink", 20))
+        self._row(t, 1, tr("Βήματα"), self._entry(t, "calib_steps"))
+        self._row(t, 2, tr("Μελάνι"), self._combo(t, "calib_ink", 20))
 
     # ------------------------------------------------------------------ AI βοηθός (ίδιες ρυθμίσεις με «Πρότεινε ρυθμίσεις»)
     def _build_ai_tab(self, t):
@@ -660,17 +663,17 @@ class App(tk.Tk):
         self.ai_src_info = tk.StringVar(value="")
         top = ttk.Frame(t)
         ttk.Label(top, textvariable=self.ai_src_info).pack(side="left")
-        ttk.Button(top, text="Ρυθμίσεις AI…", command=self._ai_settings_from_tab).pack(side="left", padx=(10, 0))
+        ttk.Button(top, text=tr("Ρυθμίσεις AI…"), command=self._ai_settings_from_tab).pack(side="left", padx=(10, 0))
         top.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
-        Tooltip(top, "Οι ίδιες ρυθμίσεις με το «✨ Πρότεινε ρυθμίσεις»: Ollama (τοπικά, ιδιωτικό) ή 9router "
-                     "(Claude, Gemini, GLM κ.ά. με τους λογαριασμούς σου - η ερώτηση/εικόνα πάει σε αυτόν τον πάροχο).")
-        ttk.Label(t, text="Ερώτηση στον βοηθό:").grid(row=1, column=0, columnspan=3, sticky="w")
+        Tooltip(top, tr("Οι ίδιες ρυθμίσεις με το «✨ Πρότεινε ρυθμίσεις»: Ollama (τοπικά, ιδιωτικό) ή 9router "
+                     "(Claude, Gemini, GLM κ.ά. με τους λογαριασμούς σου - η ερώτηση/εικόνα πάει σε αυτόν τον πάροχο)."))
+        ttk.Label(t, text=tr("Ερώτηση στον βοηθό:")).grid(row=1, column=0, columnspan=3, sticky="w")
         self.ai_q = tk.Text(t, height=3, width=60, wrap="word", font=("Segoe UI", 10))
         self.ai_q.grid(row=2, column=0, columnspan=3, sticky="ew")
         qb = ttk.Frame(t)
-        self.ai_ask_btn = ttk.Button(qb, text="Ρώτα", command=self.ai_ask)
+        self.ai_ask_btn = ttk.Button(qb, text=tr("Ρώτα"), command=self.ai_ask)
         self.ai_ask_btn.pack(side="left")
-        ttk.Checkbutton(qb, text="μαζί με την επιλεγμένη εικόνα", variable=self.ai_with_image).pack(side="left", padx=8)
+        ttk.Checkbutton(qb, text=tr("μαζί με την επιλεγμένη εικόνα"), variable=self.ai_with_image).pack(side="left", padx=8)
         self.ai_status = ttk.Label(qb, text="", foreground="#555")
         self.ai_status.pack(side="left", padx=8)
         qb.grid(row=3, column=0, columnspan=3, sticky="w", pady=4)
@@ -678,9 +681,9 @@ class App(tk.Tk):
                             background="#f7f7f7")
         self.ai_a.grid(row=4, column=0, columnspan=3, sticky="ew")
         ttk.Label(t, foreground="#555", wraplength=480, justify="left", text=(
-            "Ρωτάς στα ελληνικά για ρυθμίσεις, Flexi και εκτύπωση. Ο βοηθός μπορεί να κάνει λάθος: έλεγξε ό,τι "
+            tr("Ρωτάς στα ελληνικά για ρυθμίσεις, Flexi και εκτύπωση. Ο βοηθός μπορεί να κάνει λάθος: έλεγξε ό,τι "
             "προτείνει με μια δοκιμή. Τα μικρά τοπικά μοντέλα (Ollama) είναι αργά και με μέτρια ελληνικά· μέσω "
-            "9router (π.χ. Claude, Gemini) οι απαντήσεις είναι πολύ καλύτερες. Εγκατάσταση: Εγκατάσταση_AI.bat.")).grid(
+            "9router (π.χ. Claude, Gemini) οι απαντήσεις είναι πολύ καλύτερες. Εγκατάσταση: Εγκατάσταση_AI.bat."))).grid(
             row=5, column=0, columnspan=3, sticky="w", pady=(8, 0))
         self._ai_refresh_info()
 
@@ -688,7 +691,7 @@ class App(tk.Tk):
         try:
             import ai_assistant
             src, model = ai_assistant.current()
-            self.ai_src_info.set(f"Πάροχος: {src} · μοντέλο: {model or '(δεν έχει οριστεί)'}")
+            self.ai_src_info.set(tr('Πάροχος: {0} · μοντέλο: {1}', src, model or tr('(δεν έχει οριστεί)')))
         except Exception as ex:  # noqa: BLE001
             self.ai_src_info.set(f"AI: {ex}")
 
@@ -707,10 +710,10 @@ class App(tk.Tk):
             sel = self.file_list.selection() or self.file_list.get_children()[:1]
             img = self.paths.get(sel[0]) if sel else None
             if not img:
-                messagebox.showinfo("AI βοηθός", "Δεν υπάρχει εικόνα στη λίστα.")
+                messagebox.showinfo(tr("AI βοηθός"), tr("Δεν υπάρχει εικόνα στη λίστα."))
                 return
         self._ai_refresh_info()
-        self.ai_status.configure(text="Σκέφτεται… (η πρώτη ερώτηση θέλει περισσότερο χρόνο)")
+        self.ai_status.configure(text=tr("Σκέφτεται… (η πρώτη ερώτηση θέλει περισσότερο χρόνο)"))
         self.ai_ask_btn.state(["disabled"])
 
         def work():
@@ -725,9 +728,9 @@ class App(tk.Tk):
             self.ai_ask_btn.state(["!disabled"])
             self.ai_a.configure(state="normal")
             self.ai_a.delete("1.0", "end")
-            self.ai_a.insert("end", f"✖ {err}" if err else (ans or "(κενή απάντηση)"))
+            self.ai_a.insert("end", f"✖ {err}" if err else (ans or tr("(κενή απάντηση)")))
             self.ai_a.configure(state="disabled")
-            self.ai_status.configure(text="✖ σφάλμα" if err else "")
+            self.ai_status.configure(text=tr("✖ σφάλμα") if err else "")
         threading.Thread(target=work, daemon=True).start()
 
     # ------------------------------------------------------------------ ενέργειες
@@ -796,7 +799,7 @@ class App(tk.Tk):
                 self.nb.tab(page, state="normal")
             else:
                 self.nb.hide(page)
-        self.nb.tab(self.tab_pages["white"], text="Λευκό" if dtf_mode else "Λευκό & βερνίκι")
+        self.nb.tab(self.tab_pages["white"], text=tr("Λευκό") if dtf_mode else tr("Λευκό & βερνίκι"))
         adv = self.v["show_adv"].get()
         for label, parts in self.row_parts.items():
             hide = ((dtf_mode and label in UV_ONLY_ROWS) or (not dtf_mode and label in DTF_ONLY_ROWS)
@@ -805,9 +808,9 @@ class App(tk.Tk):
                 w.grid_remove() if hide else w.grid()
         if key == "calib":
             self.nb.select(self.tab_pages["calib"])
-            self.run_btn.configure(text="▶  Δημιουργία PDF δοκιμής")
+            self.run_btn.configure(text=tr("▶  Δημιουργία PDF δοκιμής"))
         else:
-            self.run_btn.configure(text="▶  Δημιουργία PDF")
+            self.run_btn.configure(text=tr("▶  Δημιουργία PDF"))
             if key in ("sticker_relief", "photo_relief"):
                 self.nb.select(self.tab_pages["relief"])
             elif key == "double":
@@ -819,7 +822,7 @@ class App(tk.Tk):
 
     def reset_all(self):
         m = self.cur_machine
-        if messagebox.askyesno("Επαναφορά", f"Να γυρίσουν όλες οι ρυθμίσεις του «{MACHINE_TITLE[m]}» στις αρχικές;"):
+        if messagebox.askyesno(tr("Επαναφορά"), tr('Να γυρίσουν όλες οι ρυθμίσεις του «{0}» στις αρχικές;', MACHINE_TITLE[m])):
             self._restore({k: val for k, val in DEFAULTS.items() if k != "files"})
             self.select_mode(next(ms for k, _t, _d, ms in MACHINES if k == m)[0])
 
@@ -843,7 +846,7 @@ class App(tk.Tk):
         return rows
 
     def add_files(self):
-        for f in filedialog.askopenfilenames(title="Διάλεξε εικόνες", filetypes=IMG_TYPES):
+        for f in filedialog.askopenfilenames(title=tr("Διάλεξε εικόνες"), filetypes=IMG_TYPES):
             self._add_path(f)
 
     def remove_files(self):
@@ -866,9 +869,9 @@ class App(tk.Tk):
         dlg.transient(self)
         dlg.resizable(False, False)
         wv, nv = tk.StringVar(value=w0), tk.StringVar(value=n0)
-        ttk.Label(dlg, text="Πλάτος εκτύπωσης (cm), κενό = όπως στα Βασικά:").grid(row=0, column=0, sticky="w", padx=10, pady=(10, 2))
+        ttk.Label(dlg, text=tr("Πλάτος εκτύπωσης (cm), κενό = όπως στα Βασικά:")).grid(row=0, column=0, sticky="w", padx=10, pady=(10, 2))
         ttk.Entry(dlg, textvariable=wv, width=10).grid(row=0, column=1, padx=10, pady=(10, 2))
-        ttk.Label(dlg, text="Τεμάχια (για το Φύλλο DTF):").grid(row=1, column=0, sticky="w", padx=10, pady=2)
+        ttk.Label(dlg, text=tr("Τεμάχια (για το Φύλλο DTF):")).grid(row=1, column=0, sticky="w", padx=10, pady=2)
         ttk.Entry(dlg, textvariable=nv, width=10).grid(row=1, column=1, padx=10, pady=2)
 
         def ok():
@@ -880,7 +883,7 @@ class App(tk.Tk):
                 if n < 1:
                     raise ValueError
             except ValueError:
-                messagebox.showerror("Τιμές", "Πλάτος: θετικός αριθμός ή κενό. Τεμάχια: ακέραιος ≥ 1.", parent=dlg)
+                messagebox.showerror(tr("Τιμές"), tr("Πλάτος: θετικός αριθμός ή κενό. Τεμάχια: ακέραιος ≥ 1."), parent=dlg)
                 return
             self.file_list.item(iid, values=(w, n))
             dlg.destroy()
@@ -889,7 +892,7 @@ class App(tk.Tk):
         dlg.grab_set()
 
     def pick_outdir(self):
-        d = filedialog.askdirectory(title="Φάκελος εξόδου")
+        d = filedialog.askdirectory(title=tr("Φάκελος εξόδου"))
         if d:
             self.v["outdir"].set(d)
 
@@ -898,9 +901,9 @@ class App(tk.Tk):
             try:
                 os.startfile(path)
             except OSError as ex:
-                messagebox.showerror("Άνοιγμα", str(ex))
+                messagebox.showerror(tr("Άνοιγμα"), str(ex))
         else:
-            messagebox.showinfo("Άνοιγμα", "Δεν υπάρχει ακόμα αποτέλεσμα.")
+            messagebox.showinfo(tr("Άνοιγμα"), tr("Δεν υπάρχει ακόμα αποτέλεσμα."))
 
     def open_outdir(self):
         self._open((self.last_result or {}).get("outdir"))
@@ -909,12 +912,12 @@ class App(tk.Tk):
         self._open((self.last_result or {}).get("pdf"))
 
     def open_manual(self):
-        for cand in (os.path.join(BASE_DIR, "Εγχειρίδιο_DTF_Studio.html"),
-                     os.path.join(os.path.dirname(sys.executable), "Εγχειρίδιο_DTF_Studio.html")):
+        for cand in (os.path.join(BASE_DIR, tr("Εγχειρίδιο_DTF_Studio.html")),
+                     os.path.join(os.path.dirname(sys.executable), tr("Εγχειρίδιο_DTF_Studio.html"))):
             if os.path.exists(cand):
                 self._open(cand)
                 return
-        messagebox.showinfo("Εγχειρίδιο", "Δεν βρέθηκε το αρχείο Εγχειρίδιο_DTF_Studio.html.")
+        messagebox.showinfo(tr("Εγχειρίδιο"), tr("Δεν βρέθηκε το αρχείο Εγχειρίδιο_DTF_Studio.html."))
 
     def open_readme(self):
         el = os.path.join(BASE_DIR, "README.el.md")      # οι οδηγίες στα ελληνικά (README.md = αγγλικά)
@@ -922,29 +925,29 @@ class App(tk.Tk):
 
     def show_print_order(self):
         if self.cur_machine == "dtf":
-            messagebox.showinfo("Σειρά εκτύπωσης - DTF ρούχα", (
-                "Εκτυπωτής DTF με ρολό 60 cm (Flexi).\n\n"
+            messagebox.showinfo(tr("Σειρά εκτύπωσης - DTF ρούχα"), (
+                tr("Εκτυπωτής DTF με ρολό 60 cm (Flexi).\n\n"
                 "Το αρχείο έχει σε μία σελίδα το χρώμα (CMYK με halftone) και το λευκό underbase ως spot "
                 "(όνομα στην καρτέλα Flexi), μικρότερο κατά το choke ώστε να μη φαίνεται στις άκρες.\n\n"
                 "Στο film τυπώνεται πρώτα το χρώμα και από πάνω το λευκό: μετά τη μεταφορά το λευκό "
                 "βρίσκεται από κάτω, πάνω στο ύφασμα. Τον καθρέφτη (mirror) τον ορίζει συνήθως το RIP: "
                 "έλεγξέ τον στο Flexi.\n\n"
-                "Φύλλο σε ρολό: όλα τα σχέδια σε ένα αρχείο πλάτους ρολού, έτοιμο για εκτύπωση και κόψιμο."))
+                "Φύλλο σε ρολό: όλα τα σχέδια σε ένα αρχείο πλάτους ρολού, έτοιμο για εκτύπωση και κόψιμο.")))
             return
-        messagebox.showinfo("Σειρά εκτύπωσης - UV Grando", (
-            "Grando UV 6090: κεφαλή 1 = Λευκό, κεφαλή 2 = Χρώματα + Βερνίκι.\n\n"
+        messagebox.showinfo(tr("Σειρά εκτύπωσης - UV Grando"), (
+            tr("Grando UV 6090: κεφαλή 1 = Λευκό, κεφαλή 2 = Χρώματα + Βερνίκι.\n\n"
             "Μορφή «Μία σελίδα» (προεπιλογή): όλα σε μία σελίδα, όπως από CorelDRAW. Το Flexi τυπώνει "
             "λευκό → χρώμα → βερνίκι. Ανάγλυφο = απόχρωση του spot: βάλε στο Flexi το spot να τυπώνει N φορές.\n\n"
             "Μορφή «Πολλές σελίδες»: οι σελίδες με τη σειρά που τυπώνονται, όλες στην ίδια θέση:\n"
             "1. Σελίδες λευκού (επιπλέον λευκό / ανάγλυφο / πίσω όψη)\n"
             "2. Χρώμα (+ λευκό underbase, + βερνίκι αν είναι «ίδια σελίδα»)\n"
             "3. Σελίδες βερνικιού (σφράγισμα / ανάγλυφο βερνικιού)\n\n"
-            "Τα ονόματα spot πρέπει να είναι ίδια με του Flexi (καρτέλα Flexi)."))
+            "Τα ονόματα spot πρέπει να είναι ίδια με του Flexi (καρτέλα Flexi).")))
 
     def _log(self, text, tag=None):
         self.log.configure(state="normal")
         if tag is None:
-            tag = "err" if "✖" in text or "Σφάλμα" in text else "warn" if "⚠" in text else \
+            tag = "err" if "✖" in text or tr("Σφάλμα") in text else "warn" if "⚠" in text else \
                 "ok" if "✔" in text else None
         self.log.insert("end", text, tag)
         self.log.see("end")
@@ -958,9 +961,9 @@ class App(tk.Tk):
         try:
             val = int(float(s)) if integer else float(s)
         except ValueError:
-            raise ValueError(f"«{label}»: δεν είναι αριθμός ({s or 'κενό'})")
+            raise ValueError(tr('«{0}»: δεν είναι αριθμός ({1})', label, s or tr('κενό')))
         if val < 0 and not signed:
-            raise ValueError(f"«{label}»: δεν μπορεί να είναι αρνητικό")
+            raise ValueError(tr('«{0}»: δεν μπορεί να είναι αρνητικό', label))
         return val
 
     def build_argv(self, path):
@@ -974,8 +977,8 @@ class App(tk.Tk):
                                             os.path.splitext(os.path.basename(path))[0] + "_dtf")]
         argv += ["--keep", g("keep"), "--format", g("fmt")]
         argv += ["--dpi", str(self._num("dpi", "DPI", integer=True))]
-        w = self._num("width_cm", "Πλάτος", allow_empty=True)
-        h = self._num("height_cm", "Ύψος", allow_empty=True)
+        w = self._num("width_cm", tr("Πλάτος"), allow_empty=True)
+        h = self._num("height_cm", tr("Ύψος"), allow_empty=True)
         if w:
             argv += ["--width-cm", f"{w:g}"]
         elif h:
@@ -987,54 +990,54 @@ class App(tk.Tk):
         dtf = g("mode_key") in ("dtf", "gang")   # DTF ρούχων: ποτέ βερνίκι / ανάγλυφο / διπλή όψη
         if g("uv") and not dtf:
             argv += ["--uv"]
-        argv += ["--mode", g("mode"), "--shape", g("shape"), "--angle", f"{self._num('angle', 'Γωνία'):g}",
+        argv += ["--mode", g("mode"), "--shape", g("shape"), "--angle", f"{self._num('angle', tr('Γωνία')):g}",
                  "--dot-gain", f"{min(self._num('dot_gain', 'Dot gain'), 24):g}"]
         lpi = self._num("lpi", "LPI", allow_empty=True)
         if lpi:
             argv += ["--lpi", f"{lpi:g}"]
-        md = self._num("min_dot_mm", "Ελάχ. κουκκίδα", allow_empty=True)
+        md = self._num("min_dot_mm", tr("Ελάχ. κουκκίδα"), allow_empty=True)
         if md is not None:
             argv += ["--min-dot-mm", f"{md:g}"]
         argv += ["--choke-mm", f"{self._num('choke_mm', 'Choke'):g}",
-                 "--border-mm", f"{self._num('border_mm', 'Περίγραμμα'):g}",
-                 "--white-passes", str(max(1, self._num("white_passes", "Περάσματα λευκού", integer=True)))]
+                 "--border-mm", f"{self._num('border_mm', tr('Περίγραμμα')):g}",
+                 "--white-passes", str(max(1, self._num("white_passes", tr("Περάσματα λευκού"), integer=True)))]
         if not g("protect_thin"):
             argv += ["--no-protect-thin"]
         if g("no_white"):
             argv += ["--no-white"]
         if g("varnish") and not dtf:
             argv += ["--varnish"]
-        argv += ["--varnish-tint", f"{self._num('varnish_tint', 'Ένταση βερνικιού'):g}"]
+        argv += ["--varnish-tint", f"{self._num('varnish_tint', tr('Ένταση βερνικιού')):g}"]
         if g("varnish_page") in ("same", "separate"):
             argv += ["--varnish-page", g("varnish_page")]
         name_w, name_v = g("white_name").strip(), g("varnish_name").strip()
         if not name_w or not name_v:
-            raise ValueError("Τα ονόματα spot (καρτέλα Flexi) δεν μπορεί να είναι κενά")
+            raise ValueError(tr("Τα ονόματα spot (καρτέλα Flexi) δεν μπορεί να είναι κενά"))
         argv += ["--white-name", name_w, "--varnish-name", name_v, "--layout", g("layout")]
         if dtf:
             argv += ["--white-tint", str(GARMENT_TINT.get(g("garment"), 100))]
-            sp = self._num("spread_mm", "Χρώμα έξω από το λευκό")
+            sp = self._num("spread_mm", tr("Χρώμα έξω από το λευκό"))
             if not 0 <= sp <= 1:
-                raise ValueError("«Χρώμα έξω από το λευκό»: 0 έως 1 mm (συνήθως 0.1-0.2)")
+                raise ValueError(tr("«Χρώμα έξω από το λευκό»: 0 έως 1 mm (συνήθως 0.1-0.2)"))
             if sp:
                 argv += ["--spread-mm", f"{sp:g}"]
-            argv += ["--max-cm", f"{max(1.0, self._num('roll_cm', 'Πλάτος ρολού') - 1):g}", "0"]
+            argv += ["--max-cm", f"{max(1.0, self._num('roll_cm', tr('Πλάτος ρολού')) - 1):g}", "0"]
         else:
             argv += ["--max-cm", *(f"{v:g}" for v in MACHINE_MAX_CM["uv"])]
             if g("cut_contour"):
-                argv += ["--cut-contour", "--cut-offset-mm", f"{self._num('cut_offset_mm', 'Απόσταση κοπής', signed=True):g}"]
+                argv += ["--cut-contour", "--cut-offset-mm", f"{self._num('cut_offset_mm', tr('Απόσταση κοπής'), signed=True):g}"]
         if dtf:                                  # DTF ρούχων: χωρίς περίγραμμα, ένα λευκό, μία σελίδα
             self._set_arg(argv, "--border-mm", "0")
             self._set_arg(argv, "--white-passes", "1")
             self._set_arg(argv, "--layout", "single")
         if g("emboss") and not dtf:
             argv += ["--emboss", g("emboss"),
-                     "--emboss-levels", str(max(1, self._num("emboss_levels", "Περάσματα", integer=True))),
+                     "--emboss-levels", str(max(1, self._num("emboss_levels", tr("Περάσματα"), integer=True))),
                      "--emboss-from", g("emboss_from"), "--emboss-ink", g("emboss_ink"),
-                     "--emboss-slope-mm", f"{self._num('emboss_slope_mm', 'Πλαγιές'):g}",
-                     "--emboss-cut", f"{self._num('emboss_cut', 'Επίπεδο κάτω από'):g}",
-                     "--layer-um", f"{self._num('layer_um', 'Πάχος περάσματος'):g}"]
-            eh = self._num("emboss_height_mm", "Μέγιστο ύψος", allow_empty=True)
+                     "--emboss-slope-mm", f"{self._num('emboss_slope_mm', tr('Πλαγιές')):g}",
+                     "--emboss-cut", f"{self._num('emboss_cut', tr('Επίπεδο κάτω από')):g}",
+                     "--layer-um", f"{self._num('layer_um', tr('Πάχος περάσματος')):g}"]
+            eh = self._num("emboss_height_mm", tr("Μέγιστο ύψος"), allow_empty=True)
             if eh:
                 argv += ["--emboss-height-mm", f"{eh:g}"]
             if g("emboss_seal"):
@@ -1057,16 +1060,16 @@ class App(tk.Tk):
             argv += [flag, value]
 
     def copy_command(self):
-        files = self.files() or ["εικόνα.png"]
+        files = self.files() or [tr("εικόνα.png")]
         try:
             argv = self.build_argv(files[0])
         except ValueError as ex:
-            messagebox.showerror("Ρυθμίσεις", str(ex))
+            messagebox.showerror(tr("Ρυθμίσεις"), str(ex))
             return
         cmd = "python dtf_halftone.py " + " ".join(f'"{a}"' if " " in a else a for a in argv)
         self.clipboard_clear()
         self.clipboard_append(cmd)
-        self._log(f"Αντιγράφηκε: {cmd}\n")
+        self._log(tr('Αντιγράφηκε: {0}\n', cmd))
 
     # ------------------------------------------------------------------ εκτέλεση
     def start(self):
@@ -1076,13 +1079,13 @@ class App(tk.Tk):
         calib = self.v["mode_key"].get() == "calib"
         files = self.files()
         if not calib and not files:
-            messagebox.showinfo("Εικόνες", "Πρόσθεσε πρώτα μία ή περισσότερες εικόνες.")
+            messagebox.showinfo(tr("Εικόνες"), tr("Πρόσθεσε πρώτα μία ή περισσότερες εικόνες."))
             return
         try:
             if calib:
                 jobs = [("calib", [
                     "--ink", self.v["calib_ink"].get(),
-                    "--steps", str(max(1, self._num("calib_steps", "Βήματα", integer=True))),
+                    "--steps", str(max(1, self._num("calib_steps", tr("Βήματα"), integer=True))),
                     "--white-name", self.v["white_name"].get().strip(),
                     "--varnish-name", self.v["varnish_name"].get().strip(),
                     "--layout", "pages" if self.v["layout"].get() == "pages" else "single"]
@@ -1091,17 +1094,17 @@ class App(tk.Tk):
                        if self.v["outdir"].get().strip() else []))]
             elif self.v["mode_key"].get() == "gang":
                 rows = self.file_rows()
-                base_w = self._num("width_cm", "Πλάτος", allow_empty=True)
+                base_w = self._num("width_cm", tr("Πλάτος"), allow_empty=True)
                 items = []
                 for p, w, n in rows:
                     if not (w or base_w):
-                        raise ValueError(f"«{os.path.basename(p)}»: δώσε πλάτος (διπλό κλικ) ή «Πλάτος εκτύπωσης»")
+                        raise ValueError(tr('«{0}»: δώσε πλάτος (διπλό κλικ) ή «Πλάτος εκτύπωσης»', os.path.basename(p)))
                     items.append((p, w or base_w, n))
-                sheet = dict(roll_cm=self._num("roll_cm", "Πλάτος ρολού"), gap_mm=self._num("gap_mm", "Κενό"),
-                             max_len_cm=self._num("max_len_cm", "Μέγιστο μήκος", allow_empty=True),
+                sheet = dict(roll_cm=self._num("roll_cm", tr("Πλάτος ρολού")), gap_mm=self._num("gap_mm", tr("Κενό")),
+                             max_len_cm=self._num("max_len_cm", tr("Μέγιστο μήκος"), allow_empty=True),
                              rotate=bool(self.v["rotate"].get()))
                 if sheet["roll_cm"] < 5:
-                    raise ValueError("Το πλάτος ρολού είναι πολύ μικρό")
+                    raise ValueError(tr("Το πλάτος ρολού είναι πολύ μικρό"))
                 out = None
                 if self.v["outdir"].get().strip():
                     import datetime
@@ -1121,14 +1124,14 @@ class App(tk.Tk):
                             argv += ["--width-cm", f"{w:g}"]
                     jobs.append(("image", argv))
         except ValueError as ex:
-            messagebox.showerror("Ρυθμίσεις", str(ex))
+            messagebox.showerror(tr("Ρυθμίσεις"), str(ex))
             return
         if not calib and not self._preflight_ok():
             return
         self.run_warn = 0
         self.run_btn.state(["disabled"])
         self.progress.configure(maximum=len(jobs), value=0)
-        self.status.configure(text="Επεξεργασία…")
+        self.status.configure(text=tr("Επεξεργασία…"))
         self._log("\n" + "─" * 60 + "\n")
         self.worker = threading.Thread(target=self._work, args=(jobs,), daemon=True)
         self.worker.start()
@@ -1143,10 +1146,10 @@ class App(tk.Tk):
             return True
         dtf = self.cur_machine == "dtf"
         try:
-            base_w = self._num("width_cm", "Πλάτος", allow_empty=True)
-            base_h = self._num("height_cm", "Ύψος", allow_empty=True)
+            base_w = self._num("width_cm", tr("Πλάτος"), allow_empty=True)
+            base_h = self._num("height_cm", tr("Ύψος"), allow_empty=True)
             dpi = self._num("dpi", "DPI", integer=True)
-            mx = (max(1.0, self._num("roll_cm", "Πλάτος ρολού") - 1), None) if dtf else MACHINE_MAX_CM["uv"]
+            mx = (max(1.0, self._num("roll_cm", tr("Πλάτος ρολού")) - 1), None) if dtf else MACHINE_MAX_CM["uv"]
         except ValueError:
             return True
         lines, warn = [], 0
@@ -1159,8 +1162,8 @@ class App(tk.Tk):
             for ln in lines:
                 self._log("  " + ln + "\n", "warn")
             return True
-        return messagebox.askyesno("Έλεγχος πριν την εκτύπωση",
-                                   "\n\n".join(lines) + "\n\nΣυνέχεια παρ' όλα αυτά;", icon="warning")
+        return messagebox.askyesno(tr("Έλεγχος πριν την εκτύπωση"),
+                                   "\n\n".join(lines) + tr("\n\nΣυνέχεια παρ' όλα αυτά;"), icon="warning")
 
     def _work(self, jobs):
         writer = QueueWriter(self.q)
@@ -1172,7 +1175,7 @@ class App(tk.Tk):
                 import relief_calibration as calib
                 import gangsheet
             except Exception:
-                self.q.put(("log", "✖ Σφάλμα φόρτωσης βιβλιοθηκών:\n" + traceback.format_exc()))
+                self.q.put(("log", tr("✖ Σφάλμα φόρτωσης βιβλιοθηκών:\n") + traceback.format_exc()))
                 self.q.put(("done", (None, 1)))
                 return
             for i, (kind, argv) in enumerate(jobs, 1):
@@ -1181,7 +1184,7 @@ class App(tk.Tk):
                         base_argv, items, sheet, out, fmt = argv
                         args = engine.build_parser().parse_args(base_argv)
                         if args.format not in ("pdf", "ai", "both"):
-                            print("  ℹ το φύλλο βγαίνει σε PDF/AI (όχι EPS)")
+                            print(tr("  ℹ το φύλλο βγαίνει σε PDF/AI (όχι EPS)"))
                         last = gangsheet.build(items, args, out_path=out, fmt=fmt, **sheet)
                     elif kind == "calib":
                         out = calib.run(calib.build_parser().parse_args(argv))
@@ -1194,13 +1197,13 @@ class App(tk.Tk):
                     print(f"✖ {ex}")
                 except SystemExit as ex:
                     errors += 1
-                    print(f"✖ Λάθος ρύθμιση ({ex})")
+                    print(tr('✖ Λάθος ρύθμιση ({0})', ex))
                 except MemoryError:
                     errors += 1
-                    print("✖ Δεν φτάνει η μνήμη: μίκρυνε το μέγεθος εκτύπωσης ή το DPI")
+                    print(tr("✖ Δεν φτάνει η μνήμη: μίκρυνε το μέγεθος εκτύπωσης ή το DPI"))
                 except Exception:
                     errors += 1
-                    print("✖ Σφάλμα:\n" + traceback.format_exc())
+                    print(tr("✖ Σφάλμα:\n") + traceback.format_exc())
                 self.q.put(("progress", i))
         self.q.put(("done", (last, errors)))
 
@@ -1220,7 +1223,7 @@ class App(tk.Tk):
                 elif kind == "ai_done":
                     self.ai_busy = False
                     self.ai_btn.state(["!disabled"])
-                    self.status.configure(text="Έτοιμο")
+                    self.status.configure(text=tr("Έτοιμο"))
                     res, err, path = data
                     if err:
                         self.ai_msg.set("AI: " + err)
@@ -1234,10 +1237,10 @@ class App(tk.Tk):
                         self.last_result = last
                         self._fill_preview_choices()
                     nw = getattr(self, "run_warn", 0)
-                    self.status.configure(text="Τελείωσε" + (f" με {errors} σφάλμα(τα)" if errors else " ✔")
-                                          + (f" · {nw} προειδοποίηση(εις) ⚠ στην καταγραφή" if nw else ""))
+                    self.status.configure(text=tr("Τελείωσε") + (tr(' με {0} σφάλμα(τα)', errors) if errors else " ✔")
+                                          + (tr(' · {0} προειδοποίηση(εις) ⚠ στην καταγραφή', nw) if nw else ""))
                     if errors:
-                        messagebox.showwarning("Σφάλματα", f"{errors} εικόνα(ες) δεν έγιναν. Δες την καταγραφή.")
+                        messagebox.showwarning(tr("Σφάλματα"), tr('{0} εικόνα(ες) δεν έγιναν. Δες την καταγραφή.', errors))
         except queue.Empty:
             pass
         self.after(100, self._poll)
@@ -1266,12 +1269,12 @@ class App(tk.Tk):
             return
         path = self._ai_image()
         if not path:
-            messagebox.showinfo("AI", "Πρόσθεσε μια εικόνα (και επίλεξέ την στη λίστα).")
+            messagebox.showinfo("AI", tr("Πρόσθεσε μια εικόνα (και επίλεξέ την στη λίστα)."))
             return
         self.ai_busy = True
         self.ai_btn.state(["disabled"])
-        self.status.configure(text=f"Το AI σκέφτεται… ({os.path.basename(path)}, συνήθως 10-60 s, με φορτωμένη κάρτα γραφικών και λεπτά)")
-        self.ai_msg.set("AI: σκέφτεται…")
+        self.status.configure(text=tr('Το AI σκέφτεται… ({0}, συνήθως 10-60 s, με φορτωμένη κάρτα γραφικών και λεπτά)', os.path.basename(path)))
+        self.ai_msg.set(tr("AI: σκέφτεται…"))
 
         def work():
             try:
@@ -1286,7 +1289,7 @@ class App(tk.Tk):
         import ai_suggest
         s, size = res
         try:
-            width = self._num("width_cm", "Πλάτος", allow_empty=True)
+            width = self._num("width_cm", tr("Πλάτος"), allow_empty=True)
         except ValueError:
             width = None
         for i in self.file_list.get_children():               # πλάτος μόνο γι' αυτό το σχέδιο, αν υπάρχει
@@ -1298,15 +1301,15 @@ class App(tk.Tk):
                     pass
         items, warns, summary = ai_suggest.build_suggestions(
             s, size, width, {k: t for k, t, _d, _p in MODES}, {k: dict(v) for k, v in CHOICES.items()})
-        self.ai_msg.set("AI: έτοιμο · " + ai_suggest.load_config().get("model", ""))
+        self.ai_msg.set(tr("AI: έτοιμο · ") + ai_suggest.load_config().get("model", ""))
         dlg = tk.Toplevel(self)
-        dlg.title("Προτάσεις AI · " + os.path.basename(path))
+        dlg.title(tr("Προτάσεις AI · ") + os.path.basename(path))
         dlg.transient(self)
         dlg.resizable(False, False)
         body = ttk.Frame(dlg, padding=12)
         body.pack(fill="both")
         ttk.Label(body, text=summary, font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        ttk.Label(body, text="Τσέκαρε ό,τι θέλεις να αλλάξει και πάτα «Εφαρμογή».", foreground="#555").pack(
+        ttk.Label(body, text=tr("Τσέκαρε ό,τι θέλεις να αλλάξει και πάτα «Εφαρμογή»."), foreground="#555").pack(
             anchor="w", pady=(0, 8))
         checks = []
         for field, val, label, shown, why in items:
@@ -1322,7 +1325,7 @@ class App(tk.Tk):
             for w in warns:
                 ttk.Label(body, text="⚠ " + w, foreground="#b35c00", wraplength=460, justify="left").pack(
                     anchor="w", pady=1)
-        ttk.Label(body, text="Οι προτάσεις είναι βοήθεια, όχι κανόνας: κάνε δοκιμή σε μικρό κομμάτι.",
+        ttk.Label(body, text=tr("Οι προτάσεις είναι βοήθεια, όχι κανόνας: κάνε δοκιμή σε μικρό κομμάτι."),
                   foreground="#888").pack(anchor="w", pady=(8, 0))
         btns = ttk.Frame(body)
         btns.pack(fill="x", pady=(10, 0))
@@ -1335,20 +1338,28 @@ class App(tk.Tk):
             target = {"halftone": "mode"}
             for f, v in chosen.items():
                 self.v[target.get(f, f)].set(v)
-            self._log(f"✔ AI: εφαρμόστηκαν {n} προτάσεις για {os.path.basename(path)}\n")
+            self._log(tr('✔ AI: εφαρμόστηκαν {0} προτάσεις για {1}\n', n, os.path.basename(path)))
             for w in warns:
                 self._log("⚠ AI: " + w + "\n")
             dlg.destroy()
-        ttk.Button(btns, text="Εφαρμογή", command=apply).pack(side="right")
-        ttk.Button(btns, text="Άκυρο", command=dlg.destroy).pack(side="right", padx=(0, 6))
+        ttk.Button(btns, text=tr("Εφαρμογή"), command=apply).pack(side="right")
+        ttk.Button(btns, text=tr("Άκυρο"), command=dlg.destroy).pack(side="right", padx=(0, 6))
         dlg.bind("<Escape>", lambda e: dlg.destroy())
         dlg.grab_set()
+
+    def change_language(self):
+        """Η γλώσσα αλλάζει στην επόμενη εκκίνηση (τα κείμενα φτιάχνονται όταν ανοίγει η εφαρμογή)."""
+        self._save_settings()
+        if self.v["lang"].get() != LANG:
+            messagebox.showinfo("Language / Γλώσσα",
+                                "Restart DTF Studio to apply the new language.\n\n"
+                                "Κλείσε και άνοιξε ξανά το DTF Studio για να αλλάξει η γλώσσα.")
 
     def ai_settings(self):
         import ai_suggest
         cfg = ai_suggest.load_config()
         dlg = tk.Toplevel(self)
-        dlg.title("Ρυθμίσεις AI")
+        dlg.title(tr("Ρυθμίσεις AI"))
         dlg.transient(self)
         dlg.resizable(False, False)
         f = ttk.Frame(dlg, padding=12)
@@ -1359,22 +1370,22 @@ class App(tk.Tk):
         v_key = tk.StringVar(value=cfg["key"])
         v_model = tk.StringVar(value=cfg["model"])
         v_info = tk.StringVar(value="")
-        ttk.Label(f, text="Πηγή:").grid(row=0, column=0, sticky="w", pady=3)
+        ttk.Label(f, text=tr("Πηγή:")).grid(row=0, column=0, sticky="w", pady=3)
         src_cb = ttk.Combobox(f, textvariable=v_src, values=list(names.values()), state="readonly", width=38)
         src_cb.grid(row=0, column=1, columnspan=2, sticky="w")
-        ttk.Label(f, text="Διεύθυνση:").grid(row=1, column=0, sticky="w", pady=3)
+        ttk.Label(f, text=tr("Διεύθυνση:")).grid(row=1, column=0, sticky="w", pady=3)
         ttk.Entry(f, textvariable=v_url, width=40).grid(row=1, column=1, columnspan=2, sticky="w")
-        ttk.Label(f, text="Κλειδί:").grid(row=2, column=0, sticky="w", pady=3)
+        ttk.Label(f, text=tr("Κλειδί:")).grid(row=2, column=0, sticky="w", pady=3)
         key_e = ttk.Entry(f, textvariable=v_key, width=40, show="•")
         key_e.grid(row=2, column=1, columnspan=2, sticky="w")
-        ttk.Label(f, text="Μοντέλο:").grid(row=3, column=0, sticky="w", pady=3)
+        ttk.Label(f, text=tr("Μοντέλο:")).grid(row=3, column=0, sticky="w", pady=3)
         model_cb = ttk.Combobox(f, textvariable=v_model, width=30)
         model_cb.grid(row=3, column=1, sticky="w")
         ttk.Label(f, textvariable=v_info, foreground="#555", wraplength=420, justify="left").grid(
             row=4, column=0, columnspan=3, sticky="w", pady=(6, 0))
         ttk.Label(f, foreground="#888", wraplength=420, justify="left", text=(
-            "Ollama: δωρεάν, τοπικά, χωρίς κλειδί (Εγκατάσταση_AI.bat). 9router: κλειδί και μοντέλα από το "
-            "dashboard του (localhost:20128). Το μοντέλο πρέπει να «βλέπει» εικόνες.")).grid(
+            tr("Ollama: δωρεάν, τοπικά, χωρίς κλειδί (Εγκατάσταση_AI.bat). 9router: κλειδί και μοντέλα από το "
+            "dashboard του (localhost:20128). Το μοντέλο πρέπει να «βλέπει» εικόνες."))).grid(
             row=5, column=0, columnspan=3, sticky="w", pady=(6, 0))
 
         def code():
@@ -1394,7 +1405,7 @@ class App(tk.Tk):
         key_e.state(["!disabled"] if ai_suggest.SOURCES[cfg["source"]][2] else ["disabled"])
 
         def load():
-            v_info.set("Σύνδεση…")
+            v_info.set(tr("Σύνδεση…"))
             c = current()
 
             def work():
@@ -1413,23 +1424,23 @@ class App(tk.Tk):
                 else:
                     if found and v_model.get() not in found:
                         v_model.set(found[0])
-                    v_info.set(f"✔ Συνδέθηκε: {len(found)} μοντέλα.")
+                    v_info.set(tr('✔ Συνδέθηκε: {0} μοντέλα.', len(found)))
             threading.Thread(target=work, daemon=True).start()
-        ttk.Button(f, text="↻ Φόρτωση", command=load).grid(row=3, column=2, sticky="w", padx=(4, 0))
+        ttk.Button(f, text=tr("↻ Φόρτωση"), command=load).grid(row=3, column=2, sticky="w", padx=(4, 0))
 
         def save():
             try:
                 ai_suggest.save_config(current())
             except OSError as ex:
-                messagebox.showerror("AI", f"Δεν αποθηκεύτηκε: {ex}", parent=dlg)
+                messagebox.showerror("AI", tr('Δεν αποθηκεύτηκε: {0}', ex), parent=dlg)
                 return
             dlg.destroy()
-            self.ai_msg.set("AI: έλεγχος…")
+            self.ai_msg.set(tr("AI: έλεγχος…"))
             self.ai_check()
         b = ttk.Frame(f)
         b.grid(row=6, column=0, columnspan=3, sticky="e", pady=(10, 0))
-        ttk.Button(b, text="Άκυρο", command=dlg.destroy).pack(side="right")
-        ttk.Button(b, text="Αποθήκευση", command=save).pack(side="right", padx=(0, 6))
+        ttk.Button(b, text=tr("Άκυρο"), command=dlg.destroy).pack(side="right")
+        ttk.Button(b, text=tr("Αποθήκευση"), command=save).pack(side="right", padx=(0, 6))
         dlg.grab_set()
         load()
 
@@ -1437,8 +1448,8 @@ class App(tk.Tk):
     def _fill_preview_choices(self):
         r = self.last_result or {}
         opts = []
-        for key, label in [("sheet_preview", "Φύλλο"), ("preview_relief", "Ανάγλυφο"), ("preview", "Σε λευκό φόντο"),
-                           ("preview_back", "Πίσω όψη"), ("check_thin", "Έλεγχος λεπτών γραμμών")]:
+        for key, label in [("sheet_preview", tr("Φύλλο")), ("preview_relief", tr("Ανάγλυφο")), ("preview", tr("Σε λευκό φόντο")),
+                           ("preview_back", tr("Πίσω όψη")), ("check_thin", tr("Έλεγχος λεπτών γραμμών"))]:
             if r.get(key) and os.path.exists(r[key]):
                 opts.append((label, r[key]))
         self.preview_opts = dict(opts)
@@ -1452,7 +1463,7 @@ class App(tk.Tk):
         self.canvas.delete("all")
         if not path:
             self.canvas.create_text(self.canvas.winfo_width() // 2, self.canvas.winfo_height() // 2,
-                                    text="Η προεπισκόπηση εμφανίζεται εδώ\nμετά τη δημιουργία", fill="#666",
+                                    text=tr("Η προεπισκόπηση εμφανίζεται εδώ\nμετά τη δημιουργία"), fill="#666",
                                     justify="center")
             return
         try:
@@ -1463,11 +1474,11 @@ class App(tk.Tk):
             self.preview_img = ImageTk.PhotoImage(img)
             self.canvas.create_image(cw // 2, ch // 2, image=self.preview_img)
         except Exception as ex:
-            self.canvas.create_text(10, 10, anchor="nw", text=f"Δεν φορτώνει: {ex}")
+            self.canvas.create_text(10, 10, anchor="nw", text=tr('Δεν φορτώνει: {0}', ex))
 
     def on_close(self):
         if self.worker and self.worker.is_alive():
-            if not messagebox.askyesno("Έξοδος", "Η επεξεργασία τρέχει ακόμα. Έξοδος;"):
+            if not messagebox.askyesno(tr("Έξοδος"), tr("Η επεξεργασία τρέχει ακόμα. Έξοδος;")):
                 return
         self._save_settings()
         self.destroy()
